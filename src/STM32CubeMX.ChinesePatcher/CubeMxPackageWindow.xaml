@@ -10,9 +10,23 @@
             <TextBlock Foreground="White" FontSize="18" FontWeight="SemiBold" Text="CubeMX 与汉化包版本检查" />
         </Border>
         <StackPanel Margin="24,16,24,20">
-            <TextBlock Text="当前选择" Foreground="{StaticResource MutedBrush}" />
+            <DockPanel>
+                <Button Content="选择已有版本…" DockPanel.Dock="Right" Padding="12,5" Click="SelectExisting_Click"
+                        ToolTip="选择已有的 CubeMX 目录。检查通过后记住原目录，不复制文件。" />
+                <TextBlock Text="当前选择" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" />
+            </DockPanel>
             <TextBlock x:Name="SelectedStatus" Margin="0,4,0,0" FontWeight="SemiBold" TextWrapping="Wrap" Text="正在检查…" />
             <TextBlock x:Name="SelectedInstallation" Margin="0,4,0,14" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
+            <StackPanel x:Name="PreviousInstallation" Visibility="Collapsed" Margin="0,0,0,14">
+                <Separator Margin="0,0,0,8" />
+                <DockPanel>
+                    <Button x:Name="ReturnButton" Content="返回上一目录" DockPanel.Dock="Right" Padding="12,5" Click="Return_Click"
+                            ToolTip="切回保留的安装目录，不撤销汉化或更改系统默认值" />
+                    <TextBlock Text="上一次选择" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" />
+                </DockPanel>
+                <TextBlock x:Name="PreviousStatus" Margin="0,4,0,0" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock x:Name="PreviousPath" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
+            </StackPanel>
             <StackPanel x:Name="OtherInstallation" Visibility="Collapsed" Margin="0,0,0,14">
                 <Separator Margin="0,0,0,8" />
                 <TextBlock Text="自动检测到另一套 CubeMX" Foreground="{StaticResource MutedBrush}" />

@@ -26,17 +26,29 @@ internal sealed record CubeMxPairing(CubeMxInstallation Installation, PatchInspe
     }
 }
 
-internal sealed record CubeMxUpdateCheck(CubeMxPairing? Selected, CubeMxPairing? Automatic)
+internal sealed record CubeMxUpdateCheck(CubeMxPairing? Selected, CubeMxPairing? Automatic, CubeMxPairing? Previous = null)
 {
-    internal static CubeMxUpdateCheck Inspect(InstallationDetector detector, PatchStateInspector inspector, string? selectedPath)
+    internal static CubeMxUpdateCheck Inspect(InstallationDetector detector, PatchStateInspector inspector,
+        string? selectedPath, string? previousPath = null)
     {
         CubeMxPairing? Read(CubeMxInstallation? installation) =>
             installation is null ? null : new(installation, inspector.Inspect(installation));
 
         var selected = detector.DetectManualPath(selectedPath).Installation;
         var automatic = detector.Detect().Installation;
-        return new(Read(selected), string.Equals(selected?.RootPath, automatic?.RootPath, StringComparison.OrdinalIgnoreCase)
-            ? null : Read(automatic));
+        var previous = detector.DetectManualPath(previousPath).Installation;
+        if (string.Equals(previous?.RootPath, selected?.RootPath, StringComparison.OrdinalIgnoreCase))
+        {
+            previous = null;
+        }
+
+        if (string.Equals(selected?.RootPath, automatic?.RootPath, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(previous?.RootPath, automatic?.RootPath, StringComparison.OrdinalIgnoreCase))
+        {
+            automatic = null;
+        }
+
+        return new(Read(selected), Read(automatic), Read(previous));
     }
 
     internal (string Message, bool CanDownload, bool RecommendUpdate) Assess(string targetBuild)
@@ -66,9 +78,10 @@ internal sealed record CubeMxUpdateCheck(CubeMxPairing? Selected, CubeMxPairing?
             return (reason + (supported ? "" : "请先确认汉化工具支持此完整构建号和 JRE。"), false, false);
         }
 
-        if (Automatic is not null && string.Equals(Automatic.Installation.Version, targetBuild, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(Automatic?.Installation.Version, targetBuild, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(Previous?.Installation.Version, targetBuild, StringComparison.OrdinalIgnoreCase))
         {
-            return ("自动检测目录已有目标版本，无需重复下载。请先核对两套目录。", false, false);
+            return ("另一目录已有目标版本，无需重复下载。请先核对两套目录。", false, false);
         }
 
         if (!CubeMxCompatibility.SupportsCubeMxVersion(targetBuild))

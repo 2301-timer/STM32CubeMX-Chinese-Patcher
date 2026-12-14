@@ -116,7 +116,7 @@ public partial class MainWindow : Window
         var window = new CubeMxPackageWindow(_viewModel) { Owner = this };
         if (window.ShowDialog() == true && window.RequestedPath is { } path)
         {
-            await _viewModel.SelectManualPathAsync(path);
+            await _viewModel.SwitchVersionAsync(path, window.ExpectedVersion);
         }
     }
 

@@ -395,6 +395,77 @@ public sealed class MainViewModelTests
         Assert.IsNull((await vm.CheckVersionsAsync()).Automatic);
     }
 
+    [TestMethod]
+    public async Task SwitchVersion_RestoresSelectionAcrossRestartsWithoutChangingInstallations()
+    {
+        using var first = new TempCubeMxFixture(pathSuffix: " 日用");
+        using var second = new TempCubeMxFixture(pathSuffix: " 新版");
+        AddRuntimeFiles(first);
+        AddRuntimeFiles(second);
+        EnablePatch(first);
+        var ini1 = File.ReadAllBytes(first.IniPath);
+        var ini2 = File.ReadAllBytes(second.IniPath);
+        var settings = Path.Combine(first.RootPath, "settings.txt");
+        var environment = new FakeEnvironmentSource { Handler = _ => first.RootPath };
+        MainViewModel Open() => CreateViewModel(StoppedProcessSource(), environment: environment,
+            preference: new InstallationPreference(settings));
+
+        var vm = Open();
+        await vm.InitializeAsync();
+        await vm.SwitchVersionAsync(second.RootPath);
+        Assert.AreEqual(second.RootPath, vm.PathDisplay);
+        Assert.AreEqual("未汉化", vm.LocalizationValue);
+        var reopened = Open();
+        await reopened.InitializeAsync();
+        var check = await reopened.CheckVersionsAsync();
+        Assert.AreEqual(second.RootPath, check.Selected?.Installation.RootPath);
+        Assert.AreEqual(first.RootPath, check.Previous?.Installation.RootPath);
+        Assert.IsNull(check.Automatic);
+        await reopened.SwitchVersionAsync(first.RootPath, "6.18.0-RC3");
+        Assert.AreEqual("已汉化", reopened.LocalizationValue);
+        await reopened.SwitchVersionAsync(first.RootPath);
+        Assert.AreEqual(second.RootPath, (await reopened.CheckVersionsAsync()).Previous?.Installation.RootPath);
+        await reopened.SwitchVersionAsync(second.RootPath);
+        Assert.AreEqual(first.RootPath, new InstallationPreference(settings).ReadPrevious());
+        CollectionAssert.AreEqual(ini1, File.ReadAllBytes(first.IniPath));
+        CollectionAssert.AreEqual(ini2, File.ReadAllBytes(second.IniPath));
+    }
+
+    [TestMethod]
+    [DataRow("missing")]
+    [DataRow("database")]
+    [DataRow("version")]
+    [DataRow("locked")]
+    [DataRow("conflict")]
+    public async Task SwitchVersion_FailuresKeepActivePath(string failure)
+    {
+        using var original = new TempCubeMxFixture();
+        using var target = new TempCubeMxFixture();
+        var settings = Path.Combine(original.RootPath, "selection.txt");
+        var preference = new InstallationPreference(settings);
+        var vm = CreateViewModel(StoppedProcessSource(), preference: preference);
+        await vm.SelectManualPathAsync(original.RootPath);
+        AddRuntimeFiles(target);
+        if (failure == "database") File.Delete(Path.Combine(target.RootPath, "db", "mcu", "families.xml"));
+        if (failure == "conflict") target.EnableStandalonePatch(known: false);
+        using var held = failure == "locked" ? File.Open(settings + ".lock", FileMode.Create, FileAccess.Write, FileShare.None) : null;
+        await vm.SwitchVersionAsync(failure == "missing" ? Path.Combine(target.RootPath, "absent") : target.RootPath,
+            failure == "version" ? "6.19.0-RC3" : "6.18.0-RC3");
+        StringAssert.Contains(vm.StatusMessage, "未切换目录");
+        Assert.AreEqual(original.RootPath, vm.PathDisplay);
+        Assert.AreEqual(original.RootPath, preference.Read());
+        Assert.IsNull(preference.ReadPrevious());
+        Assert.IsFalse(vm.IsBusy);
+    }
+
+    private static void AddRuntimeFiles(TempCubeMxFixture install)
+    {
+        var bin = Directory.CreateDirectory(Path.Combine(install.RootPath, "jre", "bin"));
+        var db = Directory.CreateDirectory(Path.Combine(install.RootPath, "db", "mcu"));
+        File.WriteAllBytes(Path.Combine(bin.FullName, "javaw.exe"), [0x4D, 0x5A]);
+        File.WriteAllText(Path.Combine(db.FullName, "families.xml"), "<families/>");
+    }
+
     private static void EnablePatch(TempCubeMxFixture install)
     {
         install.WriteExpectedPayload(new FakePayloadProvider());

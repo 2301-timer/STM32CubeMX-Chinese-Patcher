@@ -50,7 +50,10 @@ internal sealed class CubeMxUpdatePackageService(HttpClient client, CubeMxUpdate
         Directory.CreateDirectory(cacheDirectory);
         AssertNotLink(cacheDirectory);
         AssertNotLink(ReferencePath);
-        new InstallationPreference(ReferencePath).Save(Path.GetFullPath(path));
+        if (!new InstallationPreference(ReferencePath).Save(Path.GetFullPath(path)))
+        {
+            throw new IOException("ZIP 校验通过，但无法保存路径。请检查缓存目录权限。");
+        }
     }
 
     internal async Task<string?> FindVerifiedAsync(CancellationToken cancellationToken)

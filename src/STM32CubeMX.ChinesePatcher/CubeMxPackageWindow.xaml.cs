@@ -15,7 +15,9 @@ public partial class CubeMxPackageWindow : Window
     private bool _canDownload;
     private bool _recommended;
     private string? _verifiedPath;
+    private CubeMxUpdateCheck? _check;
     internal string? RequestedPath { get; private set; }
+    internal string? ExpectedVersion { get; private set; }
 
     internal CubeMxPackageWindow(MainViewModel viewModel)
     {
@@ -27,8 +29,15 @@ public partial class CubeMxPackageWindow : Window
         {
             var check = await viewModel.CheckVersionsAsync();
             token.ThrowIfCancellationRequested();
+            _check = check;
             SelectedStatus.Text = check.Selected?.Summary ?? "未检测到有效安装";
             SelectedInstallation.Text = check.Selected?.Installation.RootPath ?? viewModel.PathDisplay;
+            if (check.Previous is { } previous)
+            {
+                PreviousStatus.Text = previous.Summary;
+                PreviousPath.Text = previous.Installation.RootPath;
+                PreviousInstallation.Visibility = Visibility.Visible;
+            }
             if (check.Automatic is { } other)
             {
                 AutomaticStatus.Text = other.Summary;
@@ -43,9 +52,29 @@ public partial class CubeMxPackageWindow : Window
         }, "正在核对版本和已有 ZIP…");
     }
 
-    private void Switch_Click(object sender, RoutedEventArgs e)
+    private void SelectExisting_Click(object sender, RoutedEventArgs e)
     {
-        RequestedPath = AutomaticPath.Text;
+        var dialog = new OpenFolderDialog { Title = "选择已有的 STM32CubeMX 目录", Multiselect = false };
+        if (dialog.ShowDialog(this) == true)
+        {
+            RequestedPath = dialog.FolderName;
+            DialogResult = true;
+        }
+    }
+
+    private void Switch_Click(object sender, RoutedEventArgs e) => RequestSwitch(_check?.Automatic);
+
+    private void Return_Click(object sender, RoutedEventArgs e) => RequestSwitch(_check?.Previous);
+
+    private void RequestSwitch(CubeMxPairing? pairing)
+    {
+        if (pairing is null)
+        {
+            return;
+        }
+
+        RequestedPath = pairing.Installation.RootPath;
+        ExpectedVersion = pairing.Installation.Version;
         DialogResult = true;
     }
 

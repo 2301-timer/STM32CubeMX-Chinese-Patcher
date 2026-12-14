@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.IO;
 using System.Reflection;
 using STM32CubeMX.ChinesePatcher.Core.Models;
 using STM32CubeMX.ChinesePatcher.Core.Services;
@@ -230,10 +231,14 @@ public sealed class MainViewModel : ObservableObject
 
     public Task SelectManualPathAsync(string path) => RefreshStatusAsync(path, rememberSelection: true);
 
+    internal Task SwitchVersionAsync(string path, string? expectedVersion = null) =>
+        RefreshStatusAsync(path, rememberSelection: true, checkedSwitch: true, expectedVersion: expectedVersion);
+
     internal Task<CubeMxUpdateCheck> CheckVersionsAsync()
     {
         var selectedPath = _installation?.RootPath;
-        return Task.Run(() => CubeMxUpdateCheck.Inspect(_installationDetector, _stateInspector, selectedPath));
+        return Task.Run(() => CubeMxUpdateCheck.Inspect(_installationDetector, _stateInspector, selectedPath,
+            _installationPreference?.ReadPrevious()));
     }
 
     public Task RefreshSelectedStatusAsync() => RefreshRunningStateAsync(refreshLocalization: true);
@@ -395,7 +400,9 @@ public sealed class MainViewModel : ObservableObject
         string? rootPath = null,
         DetectionSource source = DetectionSource.Manual,
         bool rememberSelection = false,
-        bool fallBackToAutomatic = false)
+        bool fallBackToAutomatic = false,
+        bool checkedSwitch = false,
+        string? expectedVersion = null)
     {
         var sequence = Interlocked.Increment(ref _refreshSequence);
         IsBusy = true;
@@ -426,6 +433,12 @@ public sealed class MainViewModel : ObservableObject
 
             if (!result.Found)
             {
+                if (checkedSwitch)
+                {
+                    ShowSwitchError(result.Warnings.LastOrDefault() ?? "目标目录不可用。");
+                    return;
+                }
+
                 SetNotDetected(result.Warnings.LastOrDefault() ?? "未检测到 STM32CubeMX 安装目录。");
                 AddLog("WARN", "未检测到有效安装目录，可点击浏览手动选择。");
                 return;
@@ -440,20 +453,50 @@ public sealed class MainViewModel : ObservableObject
                 return;
             }
 
+            if (checkedSwitch)
+            {
+                if (expectedVersion is not null && !string.Equals(expectedVersion, installation.Version, StringComparison.OrdinalIgnoreCase))
+                {
+                    ShowSwitchError("目标版本已变化，请重新检查。");
+                    return;
+                }
+
+                if (CubeMxCompatibility.GetApplyBlockReason(installation) is not null ||
+                    !File.Exists(Path.Combine(installation.RootPath, "jre", "bin", "javaw.exe")) ||
+                    !File.Exists(Path.Combine(installation.RootPath, "db", "mcu", "families.xml")))
+                {
+                    ShowSwitchError("目标版本或 JRE 未适配，或缺少 Java 程序、芯片数据库。请用浏览查看详情。");
+                    return;
+                }
+
+                if (status.Inspection.State is LocalizationState.Damaged or LocalizationState.Conflict)
+                {
+                    ShowSwitchError(status.Inspection.Message);
+                    return;
+                }
+            }
+
+            if (rememberSelection && _installationPreference?.Save(installation.RootPath, _installation?.RootPath) == false)
+            {
+                ShowSwitchError("无法保存所选目录，请检查本机配置文件权限。");
+                return;
+            }
+
             _installation = installation;
             _runningState = status.Running;
             _isWaitingForCubeMxExit = status.Running == RunningState.Running;
             _inspection = status.Inspection;
-            if (rememberSelection)
-            {
-                _installationPreference?.Save(installation.RootPath);
-            }
             UpdateDisplay();
             AddLog("INFO", $"已检测到 STM32CubeMX {installation.Version}。");
         }
         catch (Exception exception)
         {
             AppLog.Write("ERROR", exception.Message);
+            if (checkedSwitch)
+            {
+                ShowSwitchError(exception.Message);
+                return;
+            }
             SetNotDetected($"检测失败：{exception.Message}");
             AddLog("ERROR", $"检测失败：{exception.Message}");
         }
@@ -464,6 +507,13 @@ public sealed class MainViewModel : ObservableObject
                 IsBusy = false;
             }
         }
+    }
+
+    private void ShowSwitchError(string reason)
+    {
+        StatusMessage = $"未切换目录：{reason}";
+        StatusAccent = "#B42318";
+        AddLog("WARN", StatusMessage);
     }
 
     private async Task PerformAsync(PatchOperation operation)

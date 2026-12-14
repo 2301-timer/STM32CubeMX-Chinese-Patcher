@@ -54,6 +54,18 @@ public sealed class CubeMxUpdatePackageTests
     }
 
     [TestMethod]
+    public void PreviousTargetBuildSuppressesDuplicateDownload()
+    {
+        var current = new CubeMxPairing(new CubeMxInstallation("current", "6.18.0-RC3", "21", DetectionSource.Manual),
+            new PatchInspection(LocalizationState.NotInstalled, "", false, false));
+        var previous = current with { Installation = current.Installation with { RootPath = "previous", Version = "6.19.0-RC3" } };
+        var check = new CubeMxUpdateCheck(current, null, previous);
+        var result = check.Assess(CubeMxUpdatePackage.Windows619.TargetBuild);
+        Assert.IsFalse(result.CanDownload);
+        Assert.IsFalse(result.RecommendUpdate);
+    }
+
+    [TestMethod]
     [DataRow(LocalizationState.Conflict)]
     [DataRow(LocalizationState.Damaged)]
     [DataRow(LocalizationState.LegacyInstalled)]
