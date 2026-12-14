@@ -51,11 +51,11 @@ internal sealed record CubeMxUpdateCheck(CubeMxPairing? Selected, CubeMxPairing?
         return new(Read(selected), Read(automatic), Read(previous));
     }
 
-    internal (string Message, bool CanDownload, bool RecommendUpdate) Assess(string targetBuild)
+    internal (string Message, bool RecommendUpdate) Assess(string targetBuild)
     {
         if (Selected is null)
         {
-            return ("请先选择有效的 CubeMX 目录。", false, false);
+            return ("未检测到有效安装，可单独下载更新包。", false);
         }
 
         var installation = Selected.Installation;
@@ -63,37 +63,37 @@ internal sealed record CubeMxUpdateCheck(CubeMxPairing? Selected, CubeMxPairing?
         if (!Version.TryParse(current.Split('-')[0], out var installed) ||
             !Version.TryParse(targetBuild.Split('-')[0], out var target))
         {
-            return ("版本无法确认，暂不建议更新。", false, false);
+            return ("版本无法确认，暂不建议更新。", false);
         }
 
         if (Selected.Patch.State is LocalizationState.Conflict or LocalizationState.Damaged)
         {
-            return ("请先核对当前汉化配置，暂不建议更新本体。", false, false);
+            return ("请先核对当前汉化配置，暂不建议更新本体。", false);
         }
 
         var supported = CubeMxCompatibility.GetApplyBlockReason(installation) is null;
         if (installed >= target)
         {
-            var reason = installed > target ? "所选本体比更新包新。" : "所选本体已是同一发行版本，无需重复下载。";
-            return (reason + (supported ? "" : "请先确认汉化工具支持此完整构建号和 JRE。"), false, false);
+            var reason = installed > target ? "所选本体比更新包新。" : "所选本体已是同一发行版本，无需更新。";
+            return (reason + (supported ? "" : "请先确认汉化工具支持此完整构建号和 JRE。"), false);
         }
 
         if (string.Equals(Automatic?.Installation.Version, targetBuild, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(Previous?.Installation.Version, targetBuild, StringComparison.OrdinalIgnoreCase))
         {
-            return ("另一目录已有目标版本，无需重复下载。请先核对两套目录。", false, false);
+            return ("另一目录已有目标版本，可直接切换。", false);
         }
 
         if (!CubeMxCompatibility.SupportsCubeMxVersion(targetBuild))
         {
-            return ($"当前汉化包未验证 {targetBuild}，建议保留现有本体，先更新汉化工具。", true, false);
+            return ($"当前汉化包未验证 {targetBuild}，建议保留现有本体，先更新汉化工具。", false);
         }
 
         if (!supported || Selected.Patch.State is LocalizationState.LegacyInstalled or LocalizationState.NeedsUpdate)
         {
-            return ("请先确认当前版本和汉化配置，暂不建议更新本体。", true, false);
+            return ("请先确认当前版本和汉化配置，暂不建议更新本体。", false);
         }
 
-        return ($"可更新至 {targetBuild}。当前汉化包支持该构建，更新后需重新检查 JRE 和汉化状态。", true, true);
+        return ($"可更新至 {targetBuild}。当前汉化包支持该构建，更新后需重新检查 JRE 和汉化状态。", true);
     }
 }

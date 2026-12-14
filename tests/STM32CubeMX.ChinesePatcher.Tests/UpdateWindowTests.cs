@@ -61,7 +61,9 @@ public sealed class UpdateWindowTests
                 mainWindow.Dispatcher.BeginInvoke(() =>
                 {
                     var packageWindow = mainWindow.OwnedWindows.OfType<CubeMxPackageWindow>().SingleOrDefault();
-                    packageWindowOpened = packageWindow is { IsVisible: true, Title: "版本检查" };
+                    packageWindowOpened = packageWindow is { IsVisible: true, Title: "版本检查" }
+                        && packageWindow.FindName("DownloadButton") is Button { Visibility: Visibility.Visible, Content: "下载并保留 ZIP" or "定位已下载 ZIP" }
+                        && packageWindow.FindName("TestButton") is Button { Content: "测试下载（不保留）" };
                     packageWindow?.Close();
                 });
                 cubeMxUpdateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

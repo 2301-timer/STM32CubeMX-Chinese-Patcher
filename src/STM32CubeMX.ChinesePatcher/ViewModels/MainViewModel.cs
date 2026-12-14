@@ -243,6 +243,13 @@ public sealed class MainViewModel : ObservableObject
 
     public Task RefreshSelectedStatusAsync() => RefreshRunningStateAsync(refreshLocalization: true);
 
+    internal async Task<IReadOnlyList<InventoryItem>> ScanVersionsAsync(string? extraParent)
+    {
+        var check = await CheckVersionsAsync();
+        return await Task.Run(() => CubeMxInventory.Scan(_installationDetector, _processStateService, check,
+            _installationPreference?.Read(), _installationPreference?.ReadPrevious(), extraParent));
+    }
+
     public async Task RefreshRunningStateAsync(bool refreshLocalization = false)
     {
         var installation = _installation;

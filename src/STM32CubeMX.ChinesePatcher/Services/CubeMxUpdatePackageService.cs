@@ -129,6 +129,23 @@ internal sealed class CubeMxUpdatePackageService(HttpClient client, CubeMxUpdate
         return finalPath;
     }
 
+    internal async Task TestDownloadAsync(IProgress<long> progress, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Directory.CreateDirectory(cacheDirectory);
+        AssertNotLink(cacheDirectory);
+        var path = Path.Combine(cacheDirectory, Path.GetRandomFileName());
+        await using var temp = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None,
+            BufferSize, FileOptions.Asynchronous | FileOptions.DeleteOnClose);
+        await TransferAsync(temp, progress, cancellationToken).ConfigureAwait(false);
+        temp.Position = 0;
+        var hash = await SHA256.HashDataAsync(temp, cancellationToken).ConfigureAwait(false);
+        if (Convert.ToHexString(hash) != package.Sha256)
+        {
+            throw new InvalidDataException("测试下载的 SHA-256 不匹配。");
+        }
+    }
+
     private async Task TransferAsync(FileStream partial, IProgress<long> progress, CancellationToken cancellationToken)
     {
         var offset = partial.Length;

@@ -36,16 +36,43 @@
                         ToolTip="仅更改启动器记住的路径，不移动文件或修改系统默认值" />
             </StackPanel>
             <Separator Margin="0,0,0,10" />
+            <Expander Header="旧版本清理" Margin="0,0,0,12" Expanded="Inventory_Expanded">
+                <StackPanel x:Name="InventoryPanel" Margin="0,8,0,0">
+                    <TextBlock x:Name="InventoryStatus" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
+                    <ItemsControl x:Name="Versions" Margin="0,4,0,8">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding Selected, Mode=TwoWay}" IsEnabled="{Binding CanSelect}"
+                                          Margin="0,5" HorizontalContentAlignment="Stretch">
+                                    <StackPanel Margin="5,0,0,0">
+                                        <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding PathText}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <WrapPanel>
+                        <Button Content="重新检测" Padding="12,5" Click="Scan_Click" />
+                        <Button Content="扫描其他父目录…" Margin="8,0,0,0" Padding="12,5" Click="ScanFolder_Click" />
+                        <Button Content="定位所选旧版…" Margin="8,0,0,0" Padding="12,5" Click="Locate_Click"
+                                ToolTip="在资源管理器中选中卸载程序或旧版目录，不自动执行或删除" />
+                    </WrapPanel>
+                </StackPanel>
+            </Expander>
+            <Separator Margin="0,0,0,10" />
             <TextBlock x:Name="PackageTitle" FontWeight="SemiBold" />
             <TextBlock x:Name="Advice" Margin="0,6,0,0" Foreground="{StaticResource InkBrush}" TextWrapping="Wrap" />
             <TextBlock Margin="0,5,0,12" Foreground="{StaticResource MutedBrush}"
-                       Text="仅下载和校验，不安装、不覆盖现有目录。" />
-            <StackPanel Orientation="Horizontal">
-                <Button x:Name="DownloadButton" IsEnabled="False" Content="下载 / 续传" Padding="12,5" Click="Download_Click" />
+                       Text="正式下载保留 ZIP，支持断点续传，不自动安装。" />
+            <WrapPanel>
+                <Button x:Name="DownloadButton" IsEnabled="False" Content="下载并保留 ZIP" FontWeight="SemiBold" Padding="12,5" Click="Download_Click" />
                 <Button x:Name="VerifyButton" IsEnabled="False" Content="选择本地 ZIP" Margin="8,0,0,0" Padding="12,5" Click="Verify_Click" />
+                <Button x:Name="TestButton" IsEnabled="False" Content="测试下载（不保留）" Margin="8,0,0,0" Padding="12,5" Click="Test_Click"
+                        ToolTip="跳过缓存，从 ST 完整下载并校验，自动清除测试文件" />
                 <Button x:Name="CancelButton" Content="取消操作" Margin="8,0,0,0" Padding="12,5"
                         IsEnabled="False" Click="Cancel_Click" />
-            </StackPanel>
+            </WrapPanel>
             <ProgressBar x:Name="TransferProgress" Height="6" Margin="0,14,0,7" />
             <TextBlock x:Name="Status" Text="正在核对版本和已有 ZIP…" TextWrapping="Wrap" />
             <TextBox x:Name="ResultPath" Margin="0,8,0,0" TextWrapping="Wrap" IsReadOnly="True"
