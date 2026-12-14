@@ -99,6 +99,7 @@ $resultDirectory = Join-Path `
     'STM32CubeMX-Chinese-Patcher\results'
 $smokeRoot = Join-Path $cubeMxRootPath '.zh-compatibility-smoke'
 $userHome = Join-Path $smokeRoot 'user-home'
+$agentLog = Join-Path $userHome '.stm32cubemx\zh-agent.log'
 $commandScript = Join-Path $smokeRoot 'exit.script'
 $javaOutput = Join-Path $smokeRoot 'java.stdout.log'
 $javaError = Join-Path $smokeRoot 'java.stderr.log'
@@ -202,9 +203,11 @@ function Wait-ForIsolatedCubeMxExit {
 try {
     New-Item -ItemType Directory -Path $userHome -Force | Out-Null
     [IO.File]::WriteAllText($commandScript, "exit$([Environment]::NewLine)", [Text.UTF8Encoding]::new($false))
-    [IO.File]::AppendAllText(
+    # ST 的 Windows 更新包中，INI 最后一行可能没有换行符。
+    $lines = [IO.File]::ReadAllLines($iniPath)
+    [IO.File]::WriteAllLines(
         $iniPath,
-        "-Duser.home=`"$userHome`"$([Environment]::NewLine)",
+        $lines + "-Duser.home=`"$userHome`"",
         [Text.UTF8Encoding]::new($false))
     $smokeBaselineIni = [IO.File]::ReadAllBytes($iniPath)
 
@@ -224,6 +227,8 @@ try {
         throw "Java Agent 预加载失败，退出码：$javaExitCode；日志：$javaError"
     }
 
+    # 预加载和 CubeMX 都会写日志，仅核对后者新增的记录。
+    $preloadLines = [IO.File]::ReadAllLines($agentLog).Length
     $cubeMxStartInfo = [Diagnostics.ProcessStartInfo]::new()
     $cubeMxStartInfo.FileName = $cubeMxExecutable
     $cubeMxStartInfo.WorkingDirectory = $cubeMxRootPath
@@ -243,6 +248,11 @@ try {
         throw "STM32CubeMX 隔离启动失败，退出码：$($cubeMxProcess.ExitCode)"
     }
     Wait-ForIsolatedCubeMxExit
+    $startupLog = [IO.File]::ReadAllLines($agentLog) | Select-Object -Skip $preloadLines
+    if (-not ($startupLog -match 'agent starting; dictionary entries=[1-9][0-9]*') -or
+        -not ($startupLog -match 'agent installed on AWT event dispatch thread')) {
+        throw "未检测到 STM32CubeMX 在隔离目录中加载汉化词典并安装 Agent：$agentLog"
+    }
 
     $rollbackResult = Invoke-Worker -Operation 1
     $applied = $false

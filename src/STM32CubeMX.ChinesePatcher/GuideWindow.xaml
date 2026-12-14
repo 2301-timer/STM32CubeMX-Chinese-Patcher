@@ -46,7 +46,7 @@
                 <TextBlock Style="{StaticResource GuideHeading}" Text="1. 安装或离线导入 STM32 固件包" />
                 <TextBlock Text="在 CubeMX 中打开「帮助」→「管理嵌入式软件包」（Help → Manage embedded software packages），切到 STM32Cube MCU Packages。F103C8T6 需要 STM32CubeF1。" />
                 <TextBlock><Bold>在线安装：</Bold>展开 STM32F1，勾选工程所需的版本，点击「立即安装」（Install Now）。</TextBlock>
-                <TextBlock><Bold>离线导入：</Bold>从 ST 官方 STM32CubeF1 页面取得所需版本的固件 ZIP。在包管理器选择「从本地文件安装…」（From Local…），直接选 ZIP，不必先解压。Keil 的设备支持包不能代替这个 ZIP。</TextBlock>
+                <TextBlock><Bold>离线导入：</Bold>从 ST 官方 STM32CubeF1 页面取得所需版本的固件 ZIP。在包管理器选择「从本地安装...」（From Local ...），直接选 ZIP，不必先解压。Keil 的设备支持包不能代替这个 ZIP。</TextBlock>
                 <TextBlock><Bold>确认：</Bold>安装完成后展开 STM32F1，核对所需版本已标记为已安装；只有下载文件还不算安装成功。</TextBlock>
 
                 <TextBlock Style="{StaticResource GuideHeading}" Text="2. 创建工程并生成代码" />

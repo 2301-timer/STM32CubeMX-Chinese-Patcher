@@ -4,15 +4,16 @@ namespace STM32CubeMX.ChinesePatcher.Core.Services;
 
 public static class CubeMxCompatibility
 {
-    public const string LatestValidatedVersion = "6.18.1-RC2";
-    public const string SupportedVersionRange = "6.16.0-RC4、6.17.0、6.18.0-RC3、6.18.0、6.18.1-RC2";
+    public const string LatestValidatedVersion = "6.19.0-RC3";
+    public const string SupportedVersionRange = "6.16.0-RC4、6.17.0、6.18.0、6.18.0-RC3、6.18.1-RC2、" + LatestValidatedVersion;
 
     private static readonly HashSet<string> ValidatedCubeMxVersions = new(StringComparer.OrdinalIgnoreCase)
     {
         "6.16.0-RC4",
         "6.17.0",
-        "6.18.0-RC3",
         "6.18.0",
+        "6.18.0-RC3",
+        "6.18.1-RC2",
         LatestValidatedVersion,
     };
 

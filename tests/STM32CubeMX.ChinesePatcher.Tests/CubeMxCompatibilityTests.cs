@@ -10,10 +10,12 @@ public sealed class CubeMxCompatibilityTests
     [DataRow("6.16.0-RC4")]
     [DataRow(">6.16.0-RC4")]
     [DataRow("6.17.0")]
-    [DataRow("6.18.0-RC3")]
     [DataRow(">6.18.0-RC3")]
     [DataRow("6.18.0")]
+    [DataRow("6.18.0-RC3")]
     [DataRow("6.18.1-RC2")]
+    [DataRow("6.19.0-RC3")]
+    [DataRow(" >6.19.0-rc3 ")]
     public void SupportsCubeMxVersion_AcceptsValidatedReleaseLines(string version)
     {
         Assert.IsTrue(CubeMxCompatibility.SupportsCubeMxVersion(version));
@@ -32,6 +34,9 @@ public sealed class CubeMxCompatibilityTests
     [DataRow("6.18.2")]
     [DataRow("6.18.99")]
     [DataRow("6.19.0")]
+    [DataRow("6.19.0-RC2")]
+    [DataRow("6.19.0-RC30")]
+    [DataRow("6.19.1-RC3")]
     [DataRow("7.0.0")]
     [DataRow("6.x")]
     public void SupportsCubeMxVersion_RejectsUnverifiedVersions(string? version)

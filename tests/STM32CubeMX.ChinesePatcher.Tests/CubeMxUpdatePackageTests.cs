@@ -39,7 +39,8 @@ public sealed class CubeMxUpdatePackageTests
     [DataRow("6.19.0", "6.19.0-RC3", false, false)]
     [DataRow("6.20.0", "6.19.0-RC3", false, false)]
     [DataRow("未知", "6.19.0-RC3", false, false)]
-    [DataRow("6.18.0-RC3", "6.19.0-RC3", true, false)]
+    [DataRow("6.18.0-RC3", "6.19.0-RC3", true, true)]
+    [DataRow("6.18.0-RC3", "6.19.0-RC2", true, false)]
     [DataRow("6.18.0-RC3", "6.18.1-RC2", true, true)]
     [DataRow("6.18.0-RC3", "6.18.1", true, false)]
     public void RecommendationRequiresNewerAndExactlySupportedBuild(string version, string target, bool download, bool recommend)

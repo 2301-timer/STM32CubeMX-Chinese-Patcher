@@ -1,6 +1,6 @@
 # STM32CubeMX 中文汉化补丁（STM32CubeMX Chinese Patcher）
 
-[![GitHub Release](https://img.shields.io/github/v/release/fraternity-z/STM32CubeMX-Chinese-Patcher?display_name=tag&sort=semver)](https://github.com/fraternity-z/STM32CubeMX-Chinese-Patcher/releases/latest)
+[![GitHub Release](https://img.shields.io/github/v/release/Ariember/STM32CubeMX-Chinese-Patcher?display_name=tag&sort=semver)](https://github.com/Ariember/STM32CubeMX-Chinese-Patcher/releases/latest)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4)
 ![.NET](https://img.shields.io/badge/.NET-10.0-512BD4)
 
@@ -8,7 +8,7 @@ STM32CubeMX 中文汉化补丁（STM32CubeMX Chinese Patcher）是一款面向 W
 
 本项目用于给官方 STM32CubeMX 添加中文界面，不包含或重新分发 STM32CubeMX 本体，也不是 STMicroelectronics 官方提供的 STM32CubeMX 中文版。
 
-[下载最新版本](https://github.com/fraternity-z/STM32CubeMX-Chinese-Patcher/releases/latest) · [查看全部版本](https://github.com/fraternity-z/STM32CubeMX-Chinese-Patcher/releases) · [兼容性](#兼容性) · [使用方法](#使用方法)
+[下载最新版本](https://github.com/Ariember/STM32CubeMX-Chinese-Patcher/releases/latest) · [查看全部版本](https://github.com/Ariember/STM32CubeMX-Chinese-Patcher/releases) · [兼容性](#兼容性) · [使用方法](#使用方法)
 
 ## 功能特点
 
@@ -28,10 +28,10 @@ STM32CubeMX 中文汉化补丁（STM32CubeMX Chinese Patcher）是一款面向 W
 | --- | --- |
 | 操作系统 | Windows 10 / 11 |
 | 发布架构 | Windows x64（`win-x64`） |
-| STM32CubeMX | `6.16.0-RC4`、`6.17.0`、`6.18.0-RC3`、`6.18.0`、`6.18.1-RC2` |
+| STM32CubeMX | `6.16.0-RC4`、`6.17.0`、`6.18.0`、`6.18.0-RC3`、`6.18.1-RC2`、`6.19.0-RC3` |
 | CubeMX 内置 JRE | JRE 21 或更高版本 |
 
-当前版本只允许对表中经过验证的 CubeMX 版本执行汉化，版本字符串必须精确匹配。例如，`6.18.1` 不等同于 `6.18.1-RC2`。检测到未验证版本或不兼容 JRE 时，工具会禁用汉化并显示原因；已有汉化仍可回退。
+ST 官网的 STM32CubeMX 6.19.0 在 Windows 更新包中显示为 `6.19.0-RC3`，6.18.0 显示为 `6.18.0-RC3`。补丁按检测到的完整版本号匹配上表。检测到未验证版本或不兼容 JRE 时，工具会禁用汉化并显示原因，已有汉化仍可回退。
 
 ## CubeMX 本体更新包（试验功能）
 
@@ -43,7 +43,9 @@ STM32CubeMX 中文汉化补丁（STM32CubeMX Chinese Patcher）是一款面向 W
 
 ## 下载与校验
 
-1. 打开 [Releases](https://github.com/fraternity-z/STM32CubeMX-Chinese-Patcher/releases/latest)。
+仓库已迁移至 `Ariember`。旧版补丁若提示“更新服务器返回了不可信的下载地址”，请按下列步骤手动升级到 v1.0.6 或更高版本。之后可继续使用自动更新。
+
+1. 打开 [Releases](https://github.com/Ariember/STM32CubeMX-Chinese-Patcher/releases/latest)。
 2. 下载 `STM32CubeMX-Chinese-Patcher-vX.Y.Z-win-x64.exe` 和同一 Release 中的 `SHA256SUMS.txt`。
 3. 建议在 PowerShell 中核对 SHA-256。将下面的 `vX.Y.Z` 替换为实际版本号：
 
@@ -98,13 +100,21 @@ $actual -eq $expected
 ## 已知限制
 
 - 当前汉化主要覆盖 Swing/AWT 界面，CubeMX 内嵌浏览器页面可能仍显示英文。
+- 检查固件包时，CubeMX 会锁定软件包管理器窗口。为避免界面卡住，补丁保留该窗口的英文标题，窗口内的按钮和提示仍会汉化。
 - CubeMX 升级后新增或变更的界面文案可能需要补充词典。
 - 为降低新版界面变化造成启动或翻译异常的风险，未验证版本默认不允许汉化。
 - 本项目旨在降低 STM32CubeMX 的上手门槛，仍建议同时熟悉常用英文术语和官方文档。
 
 ## 开发与验证
 
-开发环境要求：Windows 10/11、.NET 10 SDK。以下命令均在仓库根目录运行：
+开发环境需要 Windows 10/11 和 .NET 10 SDK。修改 Agent 源码时，还需使用 JDK 21 在仓库根目录重建内嵌 JAR 并运行 Swing 测试。
+
+```powershell
+.\scripts\build-agent.ps1
+.\scripts\test-agent.ps1
+```
+
+在仓库根目录运行以下命令验证补丁并打包。
 
 ```powershell
 dotnet test .\STM32CubeMX.ChinesePatcher.slnx -c Debug
@@ -122,7 +132,7 @@ artifacts\publish\win-x64\STM32CubeMX-Chinese-Patcher.exe
 升级 CubeMX 后，可先将完整安装目录复制到项目 `artifacts`，再对隔离副本运行兼容性验证：
 
 ```powershell
-.\scripts\verify-cubemx-compatibility.ps1 -CubeMxRoot .\artifacts\rc2-smoke\STM32CubeMX
+.\scripts\verify-cubemx-compatibility.ps1 -CubeMxRoot .\artifacts\6190-smoke\MX
 ```
 
 兼容性脚本会启动并修改指定的 CubeMX 副本。请勿将日常使用的安装目录作为 `CubeMxRoot`。

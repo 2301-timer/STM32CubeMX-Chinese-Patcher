@@ -47,8 +47,8 @@ function Invoke-Worker {
         requestId = $requestId
         operation = $Operation
         rootPath = $fixture
-        version = '6.18.1-RC2'
-        javaVersion = '21.0.10'
+        version = '6.19.0-RC3'
+        javaVersion = '21.0.12.1'
     }
     $json = $request | ConvertTo-Json -Compress
     $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($json))

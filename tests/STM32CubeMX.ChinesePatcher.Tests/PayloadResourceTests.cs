@@ -107,7 +107,7 @@ public sealed class PayloadResourceTests
     }
 
     [TestMethod]
-    public void TranslationDictionary_HasUniqueWellFormedEntriesForRc2()
+    public void TranslationDictionary_HasUniqueWellFormedEntries()
     {
         using var stream = OpenResource(DictionaryResource);
         using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
@@ -118,7 +118,7 @@ public sealed class PayloadResourceTests
         }
 
         Assert.IsNotEmpty(lines);
-        StringAssert.Contains(lines[0], "STM32CubeMX 6.18.1-RC2");
+        StringAssert.Contains(lines[0], "STM32CubeMX");
         var entries = new Dictionary<string, string>(StringComparer.Ordinal);
         for (var index = 0; index < lines.Count; index++)
         {
@@ -138,7 +138,12 @@ public sealed class PayloadResourceTests
         }
 
         Assert.IsGreaterThanOrEqualTo(180, entries.Count);
+        Assert.AreEqual("显示模式", entries["Display mode"]);
+        Assert.AreEqual("浅色", entries["Light"]);
+        Assert.AreEqual("深色", entries["Dark"]);
         Assert.AreEqual("比较工程", entries["Compare Projects"]);
+        Assert.AreEqual(entries["It's the same project as project 1.Please load another project."],
+            entries["It's the same project as project 1. Please load another project."]);
         Assert.AreEqual("仅显示差异", entries["Show differences only"]);
         Assert.AreEqual("可编程逻辑阵列（PLAY）", entries["Programmable logic array (PLAY)"]);
         Assert.AreEqual("管理嵌入式软件包", entries["Manage embedded software packages"]);
