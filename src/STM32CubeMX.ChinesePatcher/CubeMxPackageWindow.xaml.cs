@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Windows;
 using Microsoft.Win32;
 using STM32CubeMX.ChinesePatcher.Services;
+using STM32CubeMX.ChinesePatcher.ViewModels;
 
 namespace STM32CubeMX.ChinesePatcher;
 
@@ -11,16 +12,54 @@ public partial class CubeMxPackageWindow : Window
 {
     private readonly CubeMxUpdatePackageService _service = CubeMxUpdatePackageService.CreateDefault();
     private CancellationTokenSource? _operation;
+    private bool _canDownload;
+    private bool _recommended;
+    private string? _verifiedPath;
+    internal string? RequestedPath { get; private set; }
 
-    public CubeMxPackageWindow(string selectedPath, string version)
+    internal CubeMxPackageWindow(MainViewModel viewModel)
     {
         InitializeComponent();
-        SelectedInstallation.Text = $"{version}  |  {selectedPath}";
-        TransferProgress.Maximum = CubeMxUpdatePackage.Windows619.Size;
+        var package = CubeMxUpdatePackage.Windows619;
+        PackageTitle.Text = $"ST Windows 更新包 · {package.TargetBuild} · {package.Size / 1048576d:F1} MiB";
+        TransferProgress.Maximum = package.Size;
+        Loaded += async (_, _) => await RunAsync(async (_, token) =>
+        {
+            var check = await viewModel.CheckVersionsAsync();
+            token.ThrowIfCancellationRequested();
+            SelectedStatus.Text = check.Selected?.Summary ?? "未检测到有效安装";
+            SelectedInstallation.Text = check.Selected?.Installation.RootPath ?? viewModel.PathDisplay;
+            if (check.Automatic is { } other)
+            {
+                AutomaticStatus.Text = other.Summary;
+                AutomaticPath.Text = other.Installation.RootPath;
+                OtherInstallation.Visibility = Visibility.Visible;
+            }
+
+            (Advice.Text, _canDownload, _recommended) = check.Assess(package.TargetBuild);
+            DownloadButton.Content = _recommended ? "下载 / 续传" : "仅下载 ZIP";
+            DownloadButton.Visibility = _canDownload ? Visibility.Visible : Visibility.Collapsed;
+            return await _service.FindVerifiedAsync(token);
+        }, "正在核对版本和已有 ZIP…");
     }
 
-    private async void Download_Click(object sender, RoutedEventArgs e) =>
-        await RunAsync((progress, token) => _service.DownloadAsync(progress, token), verifyingLocal: false);
+    private void Switch_Click(object sender, RoutedEventArgs e)
+    {
+        RequestedPath = AutomaticPath.Text;
+        DialogResult = true;
+    }
+
+    private async void Download_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_canDownload || _verifiedPath is not null || (!_recommended &&
+            MessageBox.Show(this, Advice.Text + "\n仍要单独下载 ZIP 吗？", "仅下载更新包",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes))
+        {
+            return;
+        }
+
+        await RunAsync(async (progress, token) => await _service.DownloadAsync(progress, token), "正在检查缓存并连接 ST…");
+    }
 
     private async void Verify_Click(object sender, RoutedEventArgs e)
     {
@@ -32,9 +71,9 @@ public partial class CubeMxPackageWindow : Window
 
         await RunAsync(async (_, token) =>
         {
-            await _service.VerifyLocalAsync(dialog.FileName, token);
+            await _service.RememberLocalAsync(dialog.FileName, token);
             return dialog.FileName;
-        }, verifyingLocal: true);
+        }, "正在校验本地 ZIP…");
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => _operation?.Cancel();
@@ -45,7 +84,7 @@ public partial class CubeMxPackageWindow : Window
         _operation?.Cancel();
     }
 
-    private async Task RunAsync(Func<IProgress<long>, CancellationToken, Task<string>> action, bool verifyingLocal)
+    private async Task RunAsync(Func<IProgress<long>, CancellationToken, Task<string?>> action, string status)
     {
         if (_operation is not null)
         {
@@ -59,7 +98,7 @@ public partial class CubeMxPackageWindow : Window
         ResultPath.Visibility = Visibility.Collapsed;
         TransferProgress.Value = 0;
         TransferProgress.IsIndeterminate = true;
-        Status.Text = verifyingLocal ? "正在校验本地 ZIP…" : "正在连接 ST 或检查缓存…";
+        Status.Text = status;
         var progress = new Progress<long>(bytes =>
         {
             if (_operation != operation || operation.IsCancellationRequested)
@@ -74,10 +113,16 @@ public partial class CubeMxPackageWindow : Window
 
         try
         {
-            ResultPath.Text = await action(progress, operation.Token);
-            ResultPath.Visibility = Visibility.Visible;
-            TransferProgress.Value = TransferProgress.Maximum;
-            Status.Text = "SHA-256 校验通过，安装目录未改动。";
+            _verifiedPath = await action(progress, operation.Token);
+            if (_verifiedPath is null)
+            {
+                Status.Text = "缓存和上次选择中没有可复用的更新包。";
+            }
+            else
+            {
+                TransferProgress.Value = TransferProgress.Maximum;
+                Status.Text = "ZIP 已通过 SHA-256 校验，无需重复下载。";
+            }
         }
         catch (OperationCanceledException)
         {
@@ -93,7 +138,10 @@ public partial class CubeMxPackageWindow : Window
         {
             _operation = null;
             TransferProgress.IsIndeterminate = false;
-            DownloadButton.IsEnabled = VerifyButton.IsEnabled = true;
+            ResultPath.Text = _verifiedPath ?? "";
+            ResultPath.Visibility = _verifiedPath is null ? Visibility.Collapsed : Visibility.Visible;
+            DownloadButton.IsEnabled = _canDownload && _verifiedPath is null;
+            VerifyButton.IsEnabled = true;
             CancelButton.IsEnabled = false;
         }
     }

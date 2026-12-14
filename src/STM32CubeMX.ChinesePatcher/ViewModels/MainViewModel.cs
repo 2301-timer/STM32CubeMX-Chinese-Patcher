@@ -230,6 +230,12 @@ public sealed class MainViewModel : ObservableObject
 
     public Task SelectManualPathAsync(string path) => RefreshStatusAsync(path, rememberSelection: true);
 
+    internal Task<CubeMxUpdateCheck> CheckVersionsAsync()
+    {
+        var selectedPath = _installation?.RootPath;
+        return Task.Run(() => CubeMxUpdateCheck.Inspect(_installationDetector, _stateInspector, selectedPath));
+    }
+
     public Task RefreshSelectedStatusAsync() => RefreshRunningStateAsync(refreshLocalization: true);
 
     public async Task RefreshRunningStateAsync(bool refreshLocalization = false)

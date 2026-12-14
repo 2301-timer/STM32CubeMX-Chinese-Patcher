@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
+using STM32CubeMX.ChinesePatcher.Core.Models;
 using STM32CubeMX.ChinesePatcher.Services;
 
 namespace STM32CubeMX.ChinesePatcher.Tests;
@@ -12,7 +13,56 @@ public sealed class CubeMxUpdatePackageTests
 {
     private static readonly byte[] PackageBytes = "sample archive data"u8.ToArray();
     private static readonly CubeMxUpdatePackage Package = new("sample.zip", CubeMxUpdatePackage.Windows619.Source,
-        PackageBytes.Length, Convert.ToHexString(SHA256.HashData(PackageBytes)));
+        PackageBytes.Length, Convert.ToHexString(SHA256.HashData(PackageBytes)), "6.19.0-RC3");
+
+    [TestMethod]
+    public async Task LocalZipIsRecheckedAndReusedAcrossSessionsWithoutCopying()
+    {
+        using var folder = new TempFolder();
+        using var client = CreateClient(_ => throw new AssertFailedException("Unexpected download"));
+        var cache = Path.Combine(folder.Path, "cache");
+        var local = Path.Combine(folder.Path, "existing.zip");
+        File.WriteAllBytes(local, PackageBytes);
+        await new CubeMxUpdatePackageService(client, Package, cache).RememberLocalAsync(local, CancellationToken.None);
+        var reopened = new CubeMxUpdatePackageService(client, Package, cache);
+        Assert.AreEqual(local, await reopened.FindVerifiedAsync(CancellationToken.None));
+        Assert.AreEqual(local, await reopened.DownloadAsync(new Progress<long>(), CancellationToken.None));
+        Assert.IsFalse(File.Exists(Path.Combine(cache, Package.FileName)));
+        File.WriteAllBytes(local, new byte[PackageBytes.Length]);
+        Assert.IsNull(await reopened.FindVerifiedAsync(CancellationToken.None));
+        File.Delete(local);
+        Assert.IsNull(await reopened.FindVerifiedAsync(CancellationToken.None));
+    }
+
+    [TestMethod]
+    [DataRow("6.19.0-RC3", "6.19.0-RC3", false, false)]
+    [DataRow("6.19.0", "6.19.0-RC3", false, false)]
+    [DataRow("6.20.0", "6.19.0-RC3", false, false)]
+    [DataRow("未知", "6.19.0-RC3", false, false)]
+    [DataRow("6.18.0-RC3", "6.19.0-RC3", true, false)]
+    [DataRow("6.18.0-RC3", "6.18.1-RC2", true, true)]
+    [DataRow("6.18.0-RC3", "6.18.1", true, false)]
+    public void RecommendationRequiresNewerAndExactlySupportedBuild(string version, string target, bool download, bool recommend)
+    {
+        var check = new CubeMxUpdateCheck(new CubeMxPairing(
+            new CubeMxInstallation("test", version, "21.0.10", DetectionSource.Manual),
+            new PatchInspection(LocalizationState.Installed, "", true, true)), null);
+        var result = check.Assess(target);
+        Assert.AreEqual(download, result.CanDownload);
+        Assert.AreEqual(recommend, result.RecommendUpdate);
+    }
+
+    [TestMethod]
+    [DataRow(LocalizationState.Conflict)]
+    [DataRow(LocalizationState.Damaged)]
+    [DataRow(LocalizationState.LegacyInstalled)]
+    [DataRow(LocalizationState.NeedsUpdate)]
+    public void UnresolvedPatchSuppressesUpdateRecommendation(LocalizationState state)
+    {
+        var selected = new CubeMxPairing(new CubeMxInstallation("test", "6.18.0-RC3", "21", DetectionSource.Manual),
+            new PatchInspection(state, "", false, false));
+        Assert.IsFalse(new CubeMxUpdateCheck(selected, null).Assess("6.18.1-RC2").RecommendUpdate);
+    }
 
     [TestMethod]
     public async Task InterruptedDownloadResumesAndReusesVerifiedFile()

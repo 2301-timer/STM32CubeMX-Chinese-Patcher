@@ -111,8 +111,14 @@ public partial class MainWindow : Window
         }
     }
 
-    private void CubeMxUpdateButton_Click(object sender, RoutedEventArgs e) =>
-        new CubeMxPackageWindow(_viewModel.PathDisplay, _viewModel.CubeVersion) { Owner = this }.ShowDialog();
+    private async void CubeMxUpdateButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new CubeMxPackageWindow(_viewModel) { Owner = this };
+        if (window.ShowDialog() == true && window.RequestedPath is { } path)
+        {
+            await _viewModel.SelectManualPathAsync(path);
+        }
+    }
 
     private void GuideButton_Click(object sender, RoutedEventArgs e)
     {

@@ -7,14 +7,15 @@ using System.Security.Cryptography;
 
 namespace STM32CubeMX.ChinesePatcher.Services;
 
-internal sealed record CubeMxUpdatePackage(string FileName, Uri Source, long Size, string Sha256)
+internal sealed record CubeMxUpdatePackage(string FileName, Uri Source, long Size, string Sha256, string TargetBuild)
 {
     // Pinned Windows archive checked against the ST update manifest.
     internal static CubeMxUpdatePackage Windows619 { get; } = new(
         "stm32cube_mx_v6190-win.zip",
         new Uri("https://sw-center.st.com/packs/resource/library/stm32cube_mx_v6190-win.zip"),
         680_306_604,
-        "CAF13D7B96DA2D0DD3EB73C901C1CADC5DBDDA728132F5185D9582496B4F59C1");
+        "CAF13D7B96DA2D0DD3EB73C901C1CADC5DBDDA728132F5185D9582496B4F59C1",
+        "6.19.0-RC3");
 }
 
 internal sealed class CubeMxUpdatePackageService(HttpClient client, CubeMxUpdatePackage package, string cacheDirectory)
@@ -40,6 +41,46 @@ internal sealed class CubeMxUpdatePackageService(HttpClient client, CubeMxUpdate
         }
     }
 
+    private string ReferencePath => Path.Combine(cacheDirectory, package.FileName + ".path");
+
+    internal async Task RememberLocalAsync(string path, CancellationToken cancellationToken)
+    {
+        await VerifyLocalAsync(path, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        Directory.CreateDirectory(cacheDirectory);
+        AssertNotLink(cacheDirectory);
+        AssertNotLink(ReferencePath);
+        new InstallationPreference(ReferencePath).Save(Path.GetFullPath(path));
+    }
+
+    internal async Task<string?> FindVerifiedAsync(CancellationToken cancellationToken)
+    {
+        var cached = Path.Combine(cacheDirectory, package.FileName);
+        var remembered = new InstallationPreference(ReferencePath).Read();
+        foreach (var path in new[] { cached, remembered }.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (path is null || !File.Exists(path))
+            {
+                continue;
+            }
+
+            try
+            {
+                if (await MatchesAsync(path, cancellationToken).ConfigureAwait(false))
+                {
+                    return path;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                AppLog.Write("WARN", $"无法校验现有 ZIP：{ex.Message}");
+            }
+        }
+
+        return null;
+    }
+
     internal async Task<string> DownloadAsync(IProgress<long> progress, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -52,10 +93,11 @@ internal sealed class CubeMxUpdatePackageService(HttpClient client, CubeMxUpdate
         using var cacheLock = new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
         AssertNotLink(finalPath);
         AssertNotLink(partialPath);
-        if (File.Exists(finalPath) && await MatchesAsync(finalPath, cancellationToken).ConfigureAwait(false))
+        var verified = await FindVerifiedAsync(cancellationToken).ConfigureAwait(false);
+        if (verified is not null)
         {
             progress.Report(package.Size);
-            return finalPath;
+            return verified;
         }
 
         await using (var partial = new FileStream(partialPath, FileMode.OpenOrCreate, FileAccess.Write,

@@ -373,6 +373,28 @@ public sealed class MainViewModelTests
         Assert.IsTrue(viewModel.LaunchCommand.CanExecute(null));
     }
 
+    [TestMethod]
+    public async Task CheckVersions_InspectsBothDirectoriesWithoutChangingSelection()
+    {
+        using var selected = new TempCubeMxFixture();
+        using var other = new TempCubeMxFixture();
+        EnablePatch(other);
+        var preference = new InstallationPreference(Path.Combine(selected.RootPath, "preference.txt"));
+        var vm = CreateViewModel(StoppedProcessSource(), environment: new FakeEnvironmentSource
+        {
+            Handler = _ => other.RootPath
+        }, preference: preference);
+        await vm.SelectManualPathAsync(selected.RootPath);
+        var result = await vm.CheckVersionsAsync();
+        Assert.AreEqual(LocalizationState.NotInstalled, result.Selected?.Patch.State);
+        Assert.AreEqual(LocalizationState.Installed, result.Automatic?.Patch.State);
+        Assert.AreEqual(other.RootPath, result.Automatic?.Installation.RootPath);
+        Assert.AreEqual(selected.RootPath, vm.PathDisplay);
+        Assert.AreEqual(selected.RootPath, preference.Read());
+        await vm.SelectManualPathAsync(other.RootPath);
+        Assert.IsNull((await vm.CheckVersionsAsync()).Automatic);
+    }
+
     private static void EnablePatch(TempCubeMxFixture install)
     {
         install.WriteExpectedPayload(new FakePayloadProvider());

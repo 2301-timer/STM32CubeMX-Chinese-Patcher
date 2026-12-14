@@ -61,7 +61,7 @@ public sealed class UpdateWindowTests
                 mainWindow.Dispatcher.BeginInvoke(() =>
                 {
                     var packageWindow = mainWindow.OwnedWindows.OfType<CubeMxPackageWindow>().SingleOrDefault();
-                    packageWindowOpened = packageWindow is { IsVisible: true, Title: "更新 CubeMX" };
+                    packageWindowOpened = packageWindow is { IsVisible: true, Title: "版本检查" };
                     packageWindow?.Close();
                 });
                 cubeMxUpdateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
