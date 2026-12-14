@@ -56,6 +56,17 @@ public sealed class UpdateWindowTests
                 Assert.AreEqual("关于本软件", ((MenuItem)aboutButton.ContextMenu.Items[0]).Header);
                 Assert.AreEqual("检查更新", ((MenuItem)aboutButton.ContextMenu.Items[1]).Header);
 
+                var cubeMxUpdateButton = (Button)mainWindow.FindName("CubeMxUpdateButton");
+                var packageWindowOpened = false;
+                mainWindow.Dispatcher.BeginInvoke(() =>
+                {
+                    var packageWindow = mainWindow.OwnedWindows.OfType<CubeMxPackageWindow>().SingleOrDefault();
+                    packageWindowOpened = packageWindow is { IsVisible: true, Title: "更新 CubeMX" };
+                    packageWindow?.Close();
+                });
+                cubeMxUpdateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.IsTrue(packageWindowOpened);
+
                 var guideButton = (Button)mainWindow.FindName("GuideButton");
                 guideButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 var guide = mainWindow.OwnedWindows.OfType<GuideWindow>().Single();

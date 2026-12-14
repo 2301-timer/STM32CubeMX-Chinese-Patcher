@@ -111,6 +111,9 @@ public partial class MainWindow : Window
         }
     }
 
+    private void CubeMxUpdateButton_Click(object sender, RoutedEventArgs e) =>
+        new CubeMxPackageWindow(_viewModel.PathDisplay, _viewModel.CubeVersion) { Owner = this }.ShowDialog();
+
     private void GuideButton_Click(object sender, RoutedEventArgs e)
     {
         if (_guideWindow is not null)

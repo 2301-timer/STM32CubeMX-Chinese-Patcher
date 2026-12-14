@@ -26,6 +26,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="STM32CubeMX.ChinesePatcher.Tests" />
     <ProjectReference Include="..\STM32CubeMX.ChinesePatcher.Core\STM32CubeMX.ChinesePatcher.Core.csproj" />
   </ItemGroup>
 

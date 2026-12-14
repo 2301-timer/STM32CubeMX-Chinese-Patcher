@@ -93,6 +93,12 @@
                             VerticalAlignment="Center"
                             HorizontalAlignment="Right"
                             Orientation="Horizontal">
+                    <Button x:Name="CubeMxUpdateButton"
+                            Margin="0,0,8,0"
+                            Style="{StaticResource HeaderMenuButtonStyle}"
+                            Content="更新 CubeMX"
+                            ToolTip="下载或校验 ST 官方 CubeMX 本体更新包"
+                            Click="CubeMxUpdateButton_Click" />
                     <Button x:Name="GuideButton"
                             Margin="0,0,8,0"
                             Style="{StaticResource HeaderMenuButtonStyle}"
