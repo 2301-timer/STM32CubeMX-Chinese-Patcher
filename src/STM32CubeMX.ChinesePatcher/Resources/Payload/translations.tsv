@@ -225,6 +225,11 @@ Imported Project	已导入工程
 Import MX Settings	导入 MX 设置
 Check Update Manager	检查更新管理器
 Pinout & Configuration	引脚与配置
+Pinout	引脚分配
+Pinout view	引脚视图
+System view	系统视图
+Unused GPIOs:	未用 GPIO：
+Unused GPIOs	未用 GPIO
 Clock Configuration	时钟配置
 Middleware and Software Packs	中间件与软件包
 System Core	系统核心

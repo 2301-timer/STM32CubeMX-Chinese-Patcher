@@ -51,6 +51,8 @@
 
                 <TextBlock Style="{StaticResource GuideHeading}" Text="2. 创建工程并生成代码" />
                 <TextBlock Text="新建 MCU 工程，搜索 STM32F103C8T6，核对器件和封装后创建。首次验证可先用最小配置，不必连接开发板。" />
+                <TextBlock><Bold>配置引脚：</Bold>在「引脚与配置」（Pinout &amp; Configuration）展开「引脚分配」（Pinout）。用「引脚视图」（Pinout view）按封装找管脚，切到「系统视图」（System view）查看外设关系。「未用 GPIO」（Unused GPIOs）显示剩余数量，37 / 37 表示当前工程尚未分配 GPIO。</TextBlock>
+                <TextBlock><Bold>以板载 PC13 灯为例：</Bold>在「系统核心 → SYS」（System Core → SYS）将 Debug 设为 Serial Wire，确认 PA13、PA14 分别显示 SWDIO、SWCLK。点 PC13 选 GPIO_Output，在 GPIO 中设置初始输出电平。若板载灯低电平点亮，选 Low 可让它在初始化后常亮。仅设置初始电平不会闪烁。</TextBlock>
                 <TextBlock Text="在「工程管理器」（Project Manager）的 Project 页填写工程名和可写的保存位置，将「工具链 / IDE」选为 MDK-ARM。在「MCU 与固件包」中核对所选 STM32CubeF1 版本与已安装版本一致，再点「生成代码」（Generate Code）。" />
                 <TextBlock><Bold>确认：</Bold>CubeMX 提示生成成功，输出目录中可找到源码（如 Core\Src\main.c），并可在 MDK-ARM 子目录找到 .uvprojx 工程。试生成时用一个新的工程目录，避免把旧文件当成本次输出。</TextBlock>
 
@@ -58,7 +60,12 @@
                 <TextBlock Text="在 Keil µVision 中，用「工程 → 打开工程」（Project → Open Project）打开生成的 .uvprojx。" />
                 <TextBlock><Bold>重新构建：</Bold>打开「工程 → 重新构建所有目标文件」（Project → Rebuild all target files），查看构建输出末尾。0 Error(s) 表示没有错误，0 Warning(s) 表示没有警告。本步无需烧录；编译和链接成功不等于已在板上运行。</TextBlock>
 
+                <TextBlock Style="{StaticResource GuideHeading}" Text="4. 连接 ST-LINK 并下载验证" />
+                <TextBlock Text="确认目标板供电、共地，SWDIO 接 PA13，SWCLK 接 PA14。打开目标选项（Options for Target → Debug），选择 ST-Link Debugger，点 Settings。端口（Port）选 SW。未接 NRST 时先用 Normal，使用 under Reset 时需接好 NRST。" />
+                <TextBlock Text="左侧 Serial 表示电脑识别到探针。右侧 SW Device 出现调试端口和 ID 后，确认目标板允许覆盖原程序，再用 Flash → Download 下载。检查下载和校验结果，按板上 RESET，观察 PC13 灯是否符合预期。PWR 灯只能说明有供电。" />
+
                 <TextBlock Style="{StaticResource GuideHeading}" Text="遇到问题，先看报错在哪一步" />
+                <TextBlock><Bold>Cannot enter Debug Mode：</Bold>若能读到探针序列号，先退出调试并关闭占用探针的软件，重新插拔 ST-LINK 后再打开 Settings。本例插拔一次即恢复，原因未确认。若仍失败，逐项核对供电、接线和复位模式，再降低 SWD 时钟重试。每次只改一项，观察 SW Device 的变化。</TextBlock>
                 <TextBlock><Bold>已导入却仍提示缺包：</Bold>核对报错要求的系列和完整版本号是否与已安装项一致。若工程使用自定义固件位置，还要核对该目录是否可访问、是否指向正确版本。</TextBlock>
                 <TextBlock><Bold>只有 EWARM 目录或 .ewp，找不到 .uvprojx：</Bold>这是 IAR 工程，不是 Keil 未安装。回到 CubeMX 的「工程管理器 → 工具链 / IDE」，改为 MDK-ARM 后重新生成，不用重建工程或重装固件包。</TextBlock>
                 <TextBlock><Bold>未生成工程：</Bold>先看 CubeMX 的首条具体报错，核对工程目录可写、固件版本正确、工具链选为 MDK-ARM。</TextBlock>

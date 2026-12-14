@@ -201,6 +201,18 @@ public final class PluginTabCompatibilityTest {
         var root = new JPanel();
         var label = new JLabel("Configuration");
         var button = new JButton("Apply");
+        var title = "Pinout 00.ioc - Pinout & Configuration";
+        if (!"Pinout 00.ioc - 引脚与配置".equals(SwingTranslator.translateProjectTitle(title, dictionary))) {
+            throw new AssertionError(title);
+        }
+        var views = new JPanel();
+        views.add(new JButton("Pinout"));
+        views.add(new JLabel("Pinout view"));
+        views.add(new JLabel("System view"));
+        views.add(new JLabel("Unused GPIOs:"));
+        if (translator.translateTree(views) != 4 || translator.translateTree(views) != 0) {
+            throw new AssertionError("Pinout controls");
+        }
         var input = new JTextField("Reset");
         var table = new JTable(new Object[][] { { "Reset" } }, new Object[] { "Configuration" });
         var menuBar = new JMenuBar();

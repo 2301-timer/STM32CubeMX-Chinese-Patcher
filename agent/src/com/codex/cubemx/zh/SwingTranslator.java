@@ -166,7 +166,9 @@ public final class SwingTranslator {
         }
 
         var source = sourceTextForSetter(button, text);
-        var target = dictionary.translate(source);
+        var target = BREADCRUMB_BUTTON_CLASS.equals(button.getClass().getName())
+            ? translateProjectTitle(source, dictionary)
+            : dictionary.translate(source);
         if (Objects.equals(source, target)) {
             return 0;
         }
@@ -176,6 +178,14 @@ public final class SwingTranslator {
         translation.attach();
         translation.showTarget();
         return 1;
+    }
+
+    static String translateProjectTitle(String source, TranslationDictionary dictionary) {
+        var page = "Pinout & Configuration";
+        if (source != null && source.endsWith(".ioc - " + page)) {
+            return source.substring(0, source.length() - page.length()) + dictionary.translate(page);
+        }
+        return dictionary.translate(source);
     }
 
     private static String sourceTextForSetter(AbstractButton button, String text) {
