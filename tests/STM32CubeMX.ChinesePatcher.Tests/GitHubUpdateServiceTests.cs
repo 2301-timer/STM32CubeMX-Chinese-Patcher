@@ -31,6 +31,12 @@ public sealed class GitHubUpdateServiceTests
         Assert.AreEqual(packageBytes.Length, release.Package.Size);
         Assert.AreEqual(checksum, release.Package.Sha256);
         Assert.AreEqual(2, handler.CallCount);
+        Assert.AreEqual(
+            new Uri("https://api.github.com/repos/Ariember/STM32CubeMX-Chinese-Patcher/releases/latest"),
+            handler.Requests[0].RequestUri);
+        Assert.AreEqual(
+            new Uri("https://github.com/Ariember/STM32CubeMX-Chinese-Patcher/releases/download/v1.2.0/SHA256SUMS.txt"),
+            handler.Requests[1].RequestUri);
         Assert.IsTrue(handler.Requests[0].Headers.UserAgent.Any());
         Assert.AreEqual("application/vnd.github+json", handler.Requests[0].Headers.Accept.Single().MediaType);
     }
@@ -97,12 +103,11 @@ public sealed class GitHubUpdateServiceTests
     }
 
     [TestMethod]
-    public async Task CheckForUpdateAsync_RejectsUntrustedAssetUrl()
+    [DataRow("https://example.com/update.exe")]
+    [DataRow("https://github.com/fraternity-z/STM32CubeMX-Chinese-Patcher/releases/download/v1.1.0/STM32CubeMX-Chinese-Patcher-v1.1.0-win-x64.exe")]
+    public async Task CheckForUpdateAsync_RejectsUntrustedAssetUrl(string packageUrl)
     {
-        var releaseJson = CreateReleaseJson(
-            "v1.1.0",
-            100,
-            packageUrl: "https://example.com/update.exe");
+        var releaseJson = CreateReleaseJson("v1.1.0", 100, packageUrl);
         var handler = new StubHttpMessageHandler((_, _) => Task.FromResult(JsonResponse(releaseJson)));
         using var service = CreateService(handler);
 
@@ -296,11 +301,11 @@ public sealed class GitHubUpdateServiceTests
             parsedVersion,
             parsedVersion.ToString(3),
             "更新说明",
-            new Uri($"https://github.com/fraternity-z/STM32CubeMX-Chinese-Patcher/releases/tag/{tagName}"),
+            new Uri($"https://github.com/Ariember/STM32CubeMX-Chinese-Patcher/releases/tag/{tagName}"),
             new UpdatePackage(
                 packageName,
                 packageBytes.Length,
-                new Uri($"https://github.com/fraternity-z/STM32CubeMX-Chinese-Patcher/releases/download/{tagName}/{packageName}"),
+                new Uri($"https://github.com/Ariember/STM32CubeMX-Chinese-Patcher/releases/download/{tagName}/{packageName}"),
                 Convert.ToHexString(SHA256.HashData(packageBytes))));
     }
 
@@ -314,7 +319,7 @@ public sealed class GitHubUpdateServiceTests
         {
             tag_name = tagName,
             body = "修复问题并改善更新体验。",
-            html_url = $"https://github.com/fraternity-z/STM32CubeMX-Chinese-Patcher/releases/tag/{tagName}",
+            html_url = $"https://github.com/Ariember/STM32CubeMX-Chinese-Patcher/releases/tag/{tagName}",
             assets = new object[]
             {
                 new
@@ -322,13 +327,13 @@ public sealed class GitHubUpdateServiceTests
                     name = packageName,
                     size = packageSize,
                     browser_download_url = packageUrl
-                        ?? $"https://github.com/fraternity-z/STM32CubeMX-Chinese-Patcher/releases/download/{tagName}/{packageName}"
+                        ?? $"https://github.com/Ariember/STM32CubeMX-Chinese-Patcher/releases/download/{tagName}/{packageName}"
                 },
                 new
                 {
                     name = "SHA256SUMS.txt",
                     size = 128,
-                    browser_download_url = $"https://github.com/fraternity-z/STM32CubeMX-Chinese-Patcher/releases/download/{tagName}/SHA256SUMS.txt"
+                    browser_download_url = $"https://github.com/Ariember/STM32CubeMX-Chinese-Patcher/releases/download/{tagName}/SHA256SUMS.txt"
                 }
             }
         });

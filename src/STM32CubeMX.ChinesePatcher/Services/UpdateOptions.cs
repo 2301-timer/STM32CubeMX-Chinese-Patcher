@@ -4,7 +4,7 @@ namespace STM32CubeMX.ChinesePatcher.Services;
 
 public sealed record UpdateOptions
 {
-    public string RepositoryOwner { get; init; } = "fraternity-z";
+    public string RepositoryOwner { get; init; } = "Ariember";
 
     public string RepositoryName { get; init; } = "STM32CubeMX-Chinese-Patcher";
 

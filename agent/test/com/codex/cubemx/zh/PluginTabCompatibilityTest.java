@@ -1,6 +1,7 @@
 package com.codex.cubemx.zh;
 
 import com.st.microxplorer.maingui.MainPanel;
+import com.st.microxplorer.plugins.updater.gui.NewLibManagerDialog;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.event.KeyEvent;
@@ -9,10 +10,12 @@ import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
 import javax.swing.DefaultButtonModel;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -20,6 +23,7 @@ import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JRadioButtonMenuItem;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
@@ -64,6 +68,8 @@ public final class PluginTabCompatibilityTest {
                 verifySelectorTextCompatibility(dictionary);
                 verifyTabTitleCompatibility(dictionary);
                 verifyTabHeaderLifecycle(dictionary);
+                verifyPackageManagerDialog(dictionary);
+                verifyDisplayModeMenu(dictionary);
                 verifyExistingSwingBehavior(dictionary);
                 System.out.println("PLUGIN_TAB_COMPATIBILITY_PASS");
             } catch (Throwable exception) {
@@ -194,6 +200,53 @@ public final class PluginTabCompatibilityTest {
         require("DMA 设置".equals(label.getText()), "宿主自定义标题未汉化");
         require(tabs.indexOfTab("DMA Settings") == 0, "自定义标题破坏了内部英文查找");
         require(tabs.getTabComponentAt(1) == null, "未翻译的型号不应安装标题组件");
+    }
+
+    private static void verifyPackageManagerDialog(TranslationDictionary dictionary) {
+        var translator = new SwingTranslator(dictionary);
+        var manager = new NewLibManagerDialog();
+        var other = new JDialog();
+        try {
+            manager.setTitle("Configuration");
+            other.setTitle("Configuration");
+            var button = new JButton("From Local ...");
+            button.setToolTipText("Install software package from local folder");
+            manager.add(button);
+            var reads = manager.getTitleReads();
+
+            translator.translateTree(manager);
+            translator.translateTree(manager);
+            translator.translateTree(other);
+
+            require(manager.getTitleReads() == reads, "扫描不应读取固件包管理器标题");
+            require("Configuration".equals(manager.getTitle()), "固件包管理器标题被修改");
+            require("从本地安装...".equals(button.getText()), "固件包管理器内的按钮未汉化");
+            require("从本地文件夹安装软件包".equals(button.getToolTipText()), "本地安装提示未汉化");
+            require("配置".equals(other.getTitle()), "普通对话框标题未汉化");
+        } finally {
+            manager.dispose();
+            other.dispose();
+        }
+    }
+
+    private static void verifyDisplayModeMenu(TranslationDictionary dictionary) {
+        var menu = new JMenu("Display mode");
+        var light = new JRadioButtonMenuItem("Light", true);
+        var dark = new JRadioButtonMenuItem("Dark");
+        dark.setName("DARK");
+        var modes = new ButtonGroup();
+        modes.add(light);
+        modes.add(dark);
+        menu.add(light);
+        menu.add(dark);
+        var translator = new SwingTranslator(dictionary);
+        translator.translateTree(menu);
+        require("显示模式".equals(menu.getText()) && "浅色".equals(light.getText()), "显示模式菜单未汉化");
+        require(light.isSelected() && !dark.isSelected(), "汉化改变了显示模式");
+        dark.doClick(0);
+        translator.translateTree(menu);
+        require(dark.isSelected() && "DARK".equals(dark.getName()), "深色模式选择失效");
+        require("深色".equals(dark.getText()), "切换后未显示中文模式名");
     }
 
     private static void verifyExistingSwingBehavior(TranslationDictionary dictionary) {

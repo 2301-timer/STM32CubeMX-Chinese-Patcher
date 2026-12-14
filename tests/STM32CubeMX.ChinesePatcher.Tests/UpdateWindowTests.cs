@@ -112,12 +112,12 @@ public sealed class UpdateWindowTests
             new Version(1, 1, 0),
             "1.1.0",
             "修复问题",
-            new Uri("https://github.com/fraternity-z/STM32CubeMX-Chinese-Patcher/releases/tag/v1.1.0"),
+            new Uri("https://github.com/Ariember/STM32CubeMX-Chinese-Patcher/releases/tag/v1.1.0"),
             new UpdatePackage(
                 packageName,
                 1024,
                 new Uri(
-                    "https://github.com/fraternity-z/STM32CubeMX-Chinese-Patcher/releases/download/v1.1.0/"
+                    "https://github.com/Ariember/STM32CubeMX-Chinese-Patcher/releases/download/v1.1.0/"
                     + packageName),
                 Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("package")))));
     }

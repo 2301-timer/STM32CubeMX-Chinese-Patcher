@@ -1,4 +1,4 @@
-# STM32CubeMX 6.18.1-RC2 Chinese overlay dictionary.
+# STM32CubeMX Chinese overlay dictionary.
 # Format: English<TAB>Chinese. Matching is exact and case-sensitive.
 Window	窗口
 Outputs	输出
@@ -10,6 +10,9 @@ Change the size of text and other items	更改文字和其他项目的大小
 Default Theme	默认主题
 Dark Theme	深色主题
 Theme(Beta)	主题（测试版）
+Display mode	显示模式
+Light	浅色
+Dark	深色
 Help	帮助
 Display the Help	显示帮助
 About	关于
@@ -43,6 +46,17 @@ Install or remove embedded software packages	安装或移除嵌入式软件包
 Manage embedded software packages	管理嵌入式软件包
 Connection & Updates	连接与更新
 INSTALL / REMOVE	安装 / 移除
+From Local ...	从本地安装...
+Install software package from local folder	从本地文件夹安装软件包
+Select a STM32Cube Package File	选择 STM32Cube 软件包文件
+From Url ...	从网址添加...
+Manage user defined software package urls	管理自定义软件包网址
+Refresh list with latest available versions	刷新列表以获取最新可用版本
+Install	安装
+Download and Install Firmware Package from ST Server	从 ST 服务器下载并安装固件包
+Remove pack from local repository	从本地仓库移除软件包
+Expand All	全部展开
+Collapse All	全部折叠
 <html><a><u>Data collection information notice</u></a></html>	<html><a><u>数据收集信息声明</u></a></html>
 About STM32	关于 STM32
 External Tools	外部工具
@@ -199,6 +213,7 @@ Load project 2 then try again	请加载工程 2 后重试
 Project 2 not loaded	工程 2 未加载
 It's the same project as project 2.Please load another project.	该工程与工程 2 相同，请加载其他工程。
 It's the same project as project 1.Please load another project.	该工程与工程 1 相同，请加载其他工程。
+It's the same project as project 1. Please load another project.	该工程与工程 1 相同，请加载其他工程。
 Same projects loaded	已加载相同工程
 Load projects then try again	请加载工程后重试
 Projects not loaded	工程未加载
