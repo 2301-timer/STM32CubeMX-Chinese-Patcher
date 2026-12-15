@@ -25,7 +25,7 @@ try {
         throw "Agent 测试编译失败，退出码：$LASTEXITCODE"
     }
 
-    & java -classpath "$agentJar;$classesRoot" com.codex.cubemx.zh.PluginTabCompatibilityTest $dictionary
+    & java '-Dstderr.encoding=UTF-8' "-Duser.home=$temporaryRoot" "-javaagent:$agentJar=$dictionary" -classpath "$agentJar;$classesRoot" com.codex.cubemx.zh.PluginTabCompatibilityTest $dictionary
     if ($LASTEXITCODE -ne 0) {
         throw "Agent 行为测试失败，退出码：$LASTEXITCODE"
     }

@@ -267,18 +267,65 @@ public sealed class PatchServiceTests
     [TestMethod]
     [DataRow("6.15.1")]
     [DataRow("6.19.0")]
+    [DataRow("6.20.0")]
     [DataRow("7.0.0-RC1")]
     [DataRow("未知")]
-    public void Apply_RejectsUnverifiedCubeMxVersion(string version)
+    public void Apply_AllowsUnverifiedCubeMxVersionWithSafeFallbackDetails(string version)
     {
         using var install = new TempCubeMxFixture();
         var service = CreateService(StoppedProcesses());
         var installation = install.Installation() with { Version = version };
 
-        var exception = TestAssert.Throws<InvalidOperationException>(() => service.Apply(installation));
+        var result = service.Apply(installation);
 
-        StringAssert.Contains(exception.Message, CubeMxCompatibility.SupportedVersionRange);
+        Assert.IsTrue(result.Succeeded);
+        StringAssert.Contains(result.Message, "未验证");
+        Assert.IsTrue(result.Details.Any(detail =>
+            detail.Contains(CubeMxCompatibility.UnverifiedAllowedMessage, StringComparison.Ordinal)));
+        Assert.IsTrue(result.Details.Any(detail =>
+            detail.Contains(CubeMxCompatibility.SupportedVersionRange, StringComparison.Ordinal)));
+        Assert.AreEqual(
+            LocalizationState.Installed,
+            new PatchStateInspector(_payloadProvider).Inspect(installation).State);
+    }
+
+    [TestMethod]
+    public void Apply_BlocksExternalJavaAgentConflictWithoutModifyingFiles()
+    {
+        using var install = new TempCubeMxFixture();
+        const string foreignLine = @"-javaagent:C:\Other\external-agent.jar";
+        File.AppendAllText(install.IniPath, foreignLine + Environment.NewLine, new UTF8Encoding(false));
+        var originalIni = File.ReadAllBytes(install.IniPath);
+        var service = CreateService(StoppedProcesses());
+
+        var exception = TestAssert.Throws<PatchConflictException>(() =>
+            service.Apply(install.Installation()));
+
+        StringAssert.Contains(exception.Message, "-javaagent");
+        CollectionAssert.AreEqual(originalIni, File.ReadAllBytes(install.IniPath));
         Assert.IsFalse(Directory.Exists(PatcherPaths.LocalizationDirectory(install.RootPath)));
+    }
+
+    [TestMethod]
+    public void Rollback_RemainsAvailableWhenExternalJavaAgentConflictExists()
+    {
+        using var install = new TempCubeMxFixture();
+        const string foreignLine = @"-javaagent:C:\Other\external-agent.jar";
+        File.AppendAllLines(
+            install.IniPath,
+            [
+                PatcherPaths.AgentLine(install.RootPath),
+                foreignLine
+            ],
+            new UTF8Encoding(false));
+        var service = CreateService(StoppedProcesses());
+
+        var result = service.Rollback(install.Installation());
+
+        Assert.IsTrue(result.Succeeded);
+        var lines = File.ReadAllLines(install.IniPath);
+        Assert.IsFalse(lines.Any(line => PatchStateInspector.IsManagedAgentLine(line, install.RootPath)));
+        CollectionAssert.Contains(lines, foreignLine);
     }
 
     [TestMethod]
@@ -332,6 +379,32 @@ public sealed class PatchServiceTests
             processStateService,
             inspector,
             new FixedClock(FixedNow));
+    }
+
+    [TestMethod]
+    public void Apply_RejectsExternalAgentAddedAfterInspection()
+    {
+        using var install = new TempCubeMxFixture();
+        var service = CreateService(StoppedProcesses());
+        var progress = new AddAgentDuringApply(install.IniPath);
+        TestAssert.Throws<IOException>(() => service.Apply(install.Installation(), progress));
+        var lines = File.ReadAllLines(install.IniPath);
+        CollectionAssert.Contains(lines, AddAgentDuringApply.AgentLine);
+        Assert.IsFalse(lines.Any(line => PatchStateInspector.IsManagedAgentLine(line, install.RootPath)));
+        Assert.IsFalse(File.Exists(PatcherPaths.AgentPath(install.RootPath)));
+    }
+
+    private sealed class AddAgentDuringApply(string iniPath) : IProgress<OperationProgress>
+    {
+        public const string AgentLine = @"-javaagent:C:\Other\external-agent.jar";
+
+        public void Report(OperationProgress value)
+        {
+            if (value.Percentage == 55)
+            {
+                File.AppendAllLines(iniPath, [AgentLine]);
+            }
+        }
     }
 
     private static ProcessQueryResult StoppedProcesses() => new(true, []);

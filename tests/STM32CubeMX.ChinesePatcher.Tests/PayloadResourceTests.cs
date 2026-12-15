@@ -45,47 +45,25 @@ public sealed class PayloadResourceTests
             Assert.AreEqual(65, majorVersion, $"{entry.FullName} 不是 Java 21 class。 ");
         }
 
-        var agentClassEntry = archive.GetEntry("com/codex/cubemx/zh/CubeMxZhAgent.class");
-        Assert.IsNotNull(agentClassEntry);
-        using var agentClassStream = agentClassEntry.Open();
-        using var agentClassBytes = new MemoryStream();
-        agentClassStream.CopyTo(agentClassBytes);
-        var agentClassConstants = Encoding.Latin1.GetString(agentClassBytes.ToArray());
-        StringAssert.Contains(agentClassConstants, "org.jdesktop.swingx.JXTaskPane");
-        StringAssert.Contains(agentClassConstants, "getTitle");
-        StringAssert.Contains(agentClassConstants, "setTitle");
+        foreach (var entry in classEntries)
+        {
+            StringAssert.StartsWith(entry.FullName, "com/codex/cubemx/zh/");
+        }
 
-        var compatibilityClassEntry = archive.GetEntry("com/codex/cubemx/zh/PluginTabCompatibility.class");
-        Assert.IsNotNull(compatibilityClassEntry);
-        using var compatibilityClassStream = compatibilityClassEntry.Open();
-        using var compatibilityClassBytes = new MemoryStream();
-        compatibilityClassStream.CopyTo(compatibilityClassBytes);
-        var compatibilityClassConstants = Encoding.Latin1.GetString(compatibilityClassBytes.ToArray());
-        StringAssert.Contains(compatibilityClassConstants, "com.st.microxplorer.maingui.MainPanel");
-        StringAssert.Contains(compatibilityClassConstants, "com.st.microxplorer.plugin.PluginManage");
-        StringAssert.Contains(compatibilityClassConstants, "OriginalPluginNameLabel");
+        foreach (var name in new[]
+        {
+            "CubeMxZhCompatibilityAgent", "CubeMxZhAgent", "TranslationDictionary", "TranslationEngine",
+            "TranslationContext", "UiInstaller", "compat/CubeMxCapabilities", "ui/ChineseLabelUI",
+            "ui/ChineseSTButtonUI", "ui/ChineseMenuItemUI", "renderer/HeaderRendererAdapter",
+            "renderer/ListRendererAdapter",
+        })
+        {
+            Assert.IsNotNull(archive.GetEntry($"com/codex/cubemx/zh/{name}.class"), name);
+        }
 
-        var selectorCompatibilityClassEntry = archive.GetEntry(
-            "com/codex/cubemx/zh/SelectorTextCompatibility.class");
-        Assert.IsNotNull(selectorCompatibilityClassEntry);
-        using var selectorCompatibilityClassStream = selectorCompatibilityClassEntry.Open();
-        using var selectorCompatibilityClassBytes = new MemoryStream();
-        selectorCompatibilityClassStream.CopyTo(selectorCompatibilityClassBytes);
-        var selectorCompatibilityClassConstants = Encoding.Latin1.GetString(
-            selectorCompatibilityClassBytes.ToArray());
-        StringAssert.Contains(selectorCompatibilityClassConstants, "Examples List:");
-        StringAssert.Contains(selectorCompatibilityClassConstants, "Matching ST candidates");
-        StringAssert.Contains(selectorCompatibilityClassConstants, "TranslatingComboBoxRenderer");
-
-        var originalNameLabelClassEntry = archive.GetEntry(
-            "com/codex/cubemx/zh/PluginTabCompatibility$OriginalPluginNameLabel.class");
-        Assert.IsNotNull(originalNameLabelClassEntry);
-        using var originalNameLabelClassStream = originalNameLabelClassEntry.Open();
-        using var originalNameLabelClassBytes = new MemoryStream();
-        originalNameLabelClassStream.CopyTo(originalNameLabelClassBytes);
-        var originalNameLabelClassConstants = Encoding.Latin1.GetString(originalNameLabelClassBytes.ToArray());
-        StringAssert.Contains(originalNameLabelClassConstants, "getSelectedPluginView");
-        StringAssert.Contains(originalNameLabelClassConstants, "getPluginView");
+        Assert.IsNull(archive.GetEntry("com/codex/cubemx/zh/PluginTabCompatibility.class"));
+        Assert.IsNull(archive.GetEntry("com/codex/cubemx/zh/SwingTranslator.class"));
+        Assert.IsNull(archive.GetEntry("com/codex/cubemx/zh/SelectorTextCompatibility.class"));
     }
 
     [TestMethod]
@@ -93,7 +71,7 @@ public sealed class PayloadResourceTests
     {
         using var jarStream = OpenResource(AgentResource);
         using var archive = new ZipArchive(jarStream, ZipArchiveMode.Read);
-        var translatorEntry = archive.GetEntry("com/codex/cubemx/zh/SwingTranslator.class");
+        var translatorEntry = archive.GetEntry("com/codex/cubemx/zh/ui/TabHeaderAdapter$TabAdapterState.class");
         Assert.IsNotNull(translatorEntry);
         using var classStream = translatorEntry.Open();
         using var classBytes = new MemoryStream();
@@ -103,7 +81,6 @@ public sealed class PayloadResourceTests
         StringAssert.Contains(constants, "getTitleAt");
         StringAssert.Contains(constants, "setTabComponentAt");
         Assert.IsFalse(constants.Contains("setTitleAt", StringComparison.Ordinal));
-        Assert.IsNotNull(archive.GetEntry("com/codex/cubemx/zh/SwingTranslator$TranslatedTabLabel.class"));
     }
 
     [TestMethod]
@@ -119,6 +96,7 @@ public sealed class PayloadResourceTests
 
         Assert.IsNotEmpty(lines);
         StringAssert.Contains(lines[0], "STM32CubeMX");
+        var scoped = new Dictionary<(string Scope, string Mode, string Key), string>();
         var entries = new Dictionary<string, string>(StringComparer.Ordinal);
         for (var index = 0; index < lines.Count; index++)
         {
@@ -128,15 +106,23 @@ public sealed class PayloadResourceTests
                 continue;
             }
 
-            var separator = line.IndexOf('\t');
-            Assert.IsGreaterThan(0, separator, $"第 {index + 1} 行缺少有效键。 ");
-            Assert.AreEqual(-1, line.IndexOf('\t', separator + 1), $"第 {index + 1} 行包含多余列。 ");
-            var key = line[..separator];
-            var value = line[(separator + 1)..];
-            Assert.IsFalse(string.IsNullOrEmpty(value), $"第 {index + 1} 行译文为空。 ");
-            Assert.IsTrue(entries.TryAdd(key, value), $"第 {index + 1} 行存在重复键：{key}");
+            var fields = line.Split('\t');
+            Assert.IsTrue(fields.Length is >= 2 and <= 4, $"第 {index + 1} 行列数错误。");
+            var key = fields[0];
+            var value = fields[1];
+            var scope = fields.Length > 2 && fields[2].Length != 0 ? fields[2] : "global";
+            var mode = fields.Length > 3 && fields[3].Length != 0 ? fields[3] : "exact";
+            Assert.IsFalse(string.IsNullOrWhiteSpace(key), $"第 {index + 1} 行键为空。");
+            Assert.IsFalse(string.IsNullOrWhiteSpace(value), $"第 {index + 1} 行译文为空。");
+            Assert.IsTrue(mode is "exact" or "normalized" or "template" or "html", $"未知模式：{mode}");
+            Assert.IsTrue(scoped.TryAdd((scope, mode, key), value), $"第 {index + 1} 行存在重复键：{scope}/{mode}/{key}");
+            if (key != "Package" || scope == "mcu-selector")
+            {
+                entries.TryAdd(key, value);
+            }
         }
 
+        Assert.AreEqual("软件包", scoped[("package-manager", "exact", "Package")]);
         Assert.IsGreaterThanOrEqualTo(180, entries.Count);
         Assert.AreEqual("显示模式", entries["Display mode"]);
         Assert.AreEqual("浅色", entries["Light"]);
@@ -329,7 +315,7 @@ public sealed class PayloadResourceTests
             "Flash", "RAM", "SRAM", "EEPROM", "MCU", "MPU", "GPIO", "NVIC", "DMA", "I/O", "CAD", "PDF", "TXT", "PLAY",
             "FPU", "ITCM", "DTCM", "DRAM", "USB", "IPCC", "SMPS", "SDMMC", "BSP", "SW", "ST",
         };
-        foreach (var (source, translation) in entries)
+        foreach (var ((_, _, source), translation) in scoped)
         {
             foreach (var term in protectedTerms.Where(term => ContainsTechnicalTerm(source, term)))
             {

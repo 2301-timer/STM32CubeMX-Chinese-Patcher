@@ -314,5 +314,90 @@ public sealed class PatchStateInspectorTests
             };
     }
 
+    [TestMethod]
+    public void IsExternalJavaAgentLine_IdentifiesForeignJavaAgentButIgnoresCommentsAndManagedLines()
+    {
+        using var install = new TempCubeMxFixture();
+        var agentPath = PatcherPaths.AgentPath(install.RootPath);
+
+        Assert.IsTrue(PatchStateInspector.IsExternalJavaAgentLine(
+            @"-javaagent:C:\Other\agent.jar",
+            install.RootPath));
+        Assert.IsTrue(PatchStateInspector.IsExternalJavaAgentLine(
+            @"  -javaagent:""C:\Other Path\agent.jar""=opt",
+            install.RootPath));
+        Assert.IsTrue(PatchStateInspector.IsExternalJavaAgentLine(
+            @"-Xmx1024m -javaagent:C:\Other\agent.jar",
+            install.RootPath));
+        Assert.IsTrue(PatchStateInspector.IsExternalJavaAgentLine(
+            $"-javaagent:\"{agentPath}\" -Xmx1024m",
+            install.RootPath));
+
+        Assert.IsFalse(PatchStateInspector.IsExternalJavaAgentLine(
+            PatcherPaths.AgentLine(install.RootPath),
+            install.RootPath));
+        Assert.IsFalse(PatchStateInspector.IsExternalJavaAgentLine(
+            @"# -javaagent:C:\Other\agent.jar",
+            install.RootPath));
+        Assert.IsFalse(PatchStateInspector.IsExternalJavaAgentLine(
+            @"-Dcustom=""-javaagent:not-an-option""",
+            install.RootPath));
+        Assert.IsFalse(PatchStateInspector.IsExternalJavaAgentLine(
+            "-Dfile.encoding=UTF8",
+            install.RootPath));
+    }
+
+    [TestMethod]
+    public void Inspect_ReturnsConflictForExternalJavaAgentWithoutManagedLine()
+    {
+        using var install = new TempCubeMxFixture();
+        File.AppendAllText(
+            install.IniPath,
+            @"-javaagent:C:\Other\other-agent.jar" + Environment.NewLine,
+            new UTF8Encoding(false));
+
+        var result = CreateInspector().Inspect(install.Installation());
+
+        Assert.AreEqual(LocalizationState.Conflict, result.State);
+        Assert.IsFalse(result.HasManagedIniLine);
+        StringAssert.Contains(result.Message, "-javaagent");
+    }
+
+    [TestMethod]
+    public void Inspect_ReturnsConflictAndPreservesManagedLineFlagWhenExternalJavaAgentCoexists()
+    {
+        using var install = new TempCubeMxFixture();
+        install.WriteExpectedPayload(_payloadProvider);
+        File.AppendAllLines(
+            install.IniPath,
+            [
+                PatcherPaths.AgentLine(install.RootPath),
+                @"-javaagent:C:\Other\other-agent.jar"
+            ],
+            new UTF8Encoding(false));
+
+        var result = CreateInspector().Inspect(install.Installation());
+
+        Assert.AreEqual(LocalizationState.Conflict, result.State);
+        Assert.IsTrue(result.HasManagedIniLine);
+        StringAssert.Contains(result.Message, "-javaagent");
+        StringAssert.Contains(result.Message, "仍可回退");
+    }
+
+    [TestMethod]
+    public void Inspect_IgnoresCommentedExternalJavaAgentLine()
+    {
+        using var install = new TempCubeMxFixture();
+        File.AppendAllText(
+            install.IniPath,
+            @"# -javaagent:C:\Other\other-agent.jar" + Environment.NewLine,
+            new UTF8Encoding(false));
+
+        var result = CreateInspector().Inspect(install.Installation());
+
+        Assert.AreEqual(LocalizationState.NotInstalled, result.State);
+        Assert.IsFalse(result.HasManagedIniLine);
+    }
+
     private PatchStateInspector CreateInspector() => new(_payloadProvider);
 }

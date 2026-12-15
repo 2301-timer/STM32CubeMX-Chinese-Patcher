@@ -1,9 +1,12 @@
-# STM32CubeMX Chinese overlay dictionary.
-# Format: English<TAB>Chinese. Matching is exact and case-sensitive.
-Window	窗口
+# STM32CubeMX Chinese overlay dictionary (v2).
+# Format: English<TAB>Chinese[<TAB>Scope[<TAB>Mode]]
+# Scope: global (default) | label | button | menu | tab | table-header | list-item | border | window | home | mcu-selector | board-selector | example-selector | cross-selector | package-manager | project-manager | pinout-config | clock-config
+# Mode: exact (default) | normalized | template | html
+Window	窗口	menu	exact
 Outputs	输出
 Smaller (low-res. display)	较小（低分辨率显示）
-Medium	中等
+Medium	中等	menu	exact
+Medium	中等	list-item	exact
 Larger (high-res. display)	较大（高分辨率显示）
 Display size	显示大小
 Change the size of text and other items	更改文字和其他项目的大小
@@ -11,8 +14,10 @@ Default Theme	默认主题
 Dark Theme	深色主题
 Theme(Beta)	主题（测试版）
 Display mode	显示模式
-Light	浅色
-Dark	深色
+Light	浅色	menu	exact
+Light	浅色	list-item	exact
+Dark	深色	menu	exact
+Dark	深色	list-item	exact
 Help	帮助
 Display the Help	显示帮助
 About	关于
@@ -24,13 +29,13 @@ Refresh data and documents for MCUs, Boards and Examples	刷新 MCU、开发板�
 GENERATE CODE	生成代码
 CHECK LPBAM DESIGN	检查 LPBAM 设计
 Home	主页
-<html><br>Existing Projects<br><br><br></html>	<html><br>现有工程<br><br><br></html>
-<html>Open Existing Projects</html>	<html>打开现有工程</html>
-<html>Recent Opened Projects<br><br></html>	<html>最近打开的工程<br><br></html>
-<html>Other Projects</html>	<html>其他工程</html>
-<html><br>New Project<br><br><br></html>	<html><br>新建工程<br><br><br></html>
-<html> <br> Other Services <br></html>	<html> <br> 其他服务 <br></html>
-<html>I need to :<br><br></html>	<html>我需要：<br><br></html>
+<html><br>Existing Projects<br><br><br></html>	<html><br>现有工程<br><br><br></html>	global	html
+<html>Open Existing Projects</html>	<html>打开现有工程</html>	global	html
+<html>Recent Opened Projects<br><br></html>	<html>最近打开的工程<br><br></html>	global	html
+<html>Other Projects</html>	<html>其他工程</html>	global	html
+<html><br>New Project<br><br><br></html>	<html><br>新建工程<br><br><br></html>	global	html
+<html> <br> Other Services <br></html>	<html> <br> 其他服务 <br></html>	global	html
+<html>I need to :<br><br></html>	<html>我需要：<br><br></html>	global	html
 Start My project from MCU	从 MCU 开始创建工程
 ACCESS TO MCU SELECTOR	打开 MCU 选择器
 Start My project from ST Board	从 ST 开发板开始创建工程
@@ -39,7 +44,7 @@ Start My project from Example	从示例开始创建工程
 ACCESS TO EXAMPLE SELECTOR	打开示例选择器
 ACCESS TO CROSS SELECTOR	打开交叉选择器
 ACCESS TO COMPARE PROJECTS	比较工程
-<html><br>Manage software installations<br><br></html>	<html><br>管理软件安装<br><br></html>
+<html><br>Manage software installations<br><br></html>	<html><br>管理软件安装<br><br></html>	global	html
 Check for STM32CubeMX and embedded software packages updates	检查 STM32CubeMX 和嵌入式软件包更新
 CHECK FOR UPDATES	检查更新
 Install or remove embedded software packages	安装或移除嵌入式软件包
@@ -57,7 +62,7 @@ Download and Install Firmware Package from ST Server	从 ST 服务器下载并�
 Remove pack from local repository	从本地仓库移除软件包
 Expand All	全部展开
 Collapse All	全部折叠
-<html><a><u>Data collection information notice</u></a></html>	<html><a><u>数据收集信息声明</u></a></html>
+<html><a><u>Data collection information notice</u></a></html>	<html><a><u>数据收集信息声明</u></a></html>	global	html
 About STM32	关于 STM32
 External Tools	外部工具
 LPBAM Scenario & Configuration	LPBAM 场景与配置
@@ -99,29 +104,35 @@ Board Type	开发板类型
 STM32CubeMX Compatible	STM32CubeMX 兼容性
 STM32CubeMX Version	STM32CubeMX 版本
 SW Package Installed	SW 软件包已安装
-Examples List: {count} item	示例列表：{count} 项
-Examples List: {count} items	示例列表：{count} 项
-Examples List: {count} item (No Match)	示例列表：{count} 项（无匹配）
+Examples List: {count} item	示例列表：{count} 项	global	template
+Examples List: {count} items	示例列表：{count} 项	global	template
+Examples List: {count} item (No Match)	示例列表：{count} 项（无匹配）	global	template
 Filters	筛选器
 Part Number Search:	料号搜索：
 -- All vendors --	-- 所有厂商 --
 Matching ST candidates	匹配的 ST 候选型号
-Matching ST candidates ({count})	匹配的 ST 候选型号（{count}）
+Matching ST candidates ({count})	匹配的 ST 候选型号（{count}）	global	template
 Select your MCU using the pick-lists on the left (you can filter by vendor)	请使用左侧选择列表选择 MCU（可按厂商筛选）
 Note:	注意：
 The information presented in this cross-reference tool is intended to help you narrow your search of ST products based on similarity to other available products. The information is based on data published by other semiconductor manufacturers and might contain errors. ST provides the information “as is” and does not make any representations or warranties as to its accuracy or suitability for any particular purpose. ST recommends that you make your purchase decision based on your review of ST’s datasheets and other product documentation. Any pricing information is an estimate for budgetary purposes only.	本交叉参考工具提供的信息旨在根据与其他现有产品的相似性，帮助您缩小 ST 产品的搜索范围。相关信息基于其他半导体制造商发布的数据，可能存在错误。ST 按“现状”提供这些信息，不对其准确性或对任何特定用途的适用性作任何声明或保证。ST 建议您在审阅 ST 的数据手册和其他产品文档后再作出购买决定。任何价格信息均仅为预算用途的估算值。
 Commercial Part Number	商用料号
-<html>Commercial<br>Part Number</html>	<html>商用<br>料号</html>
+<html>Commercial<br>Part Number</html>	<html>商用<br>料号</html>	global	html
 PRODUCT INFO	产品信息
 Type	类型
 Supplier	供应商
 MCU / MPU Series	MCU / MPU 系列
 Segment	产品类别
 Series	系列
-Line	产品线
+Line	产品线	mcu-selector	exact
+Line	产品线	board-selector	exact
+Line	产品线	table-header	exact
 Marketing Status	市场状态
 Price	价格
-Package	封装
+Package	封装	mcu-selector	exact
+Package	封装	board-selector	exact
+Package	封装	cross-selector	exact
+Package	封装	table-header	exact
+Package	软件包	package-manager	exact
 Core	内核
 Coprocessor	协处理器
 MEMORY	存储器
@@ -171,7 +182,7 @@ Other on-board Feature	其他板载功能
 Block Diagram	框图
 CAD Resources	CAD 资源
 Datasheet	数据手册
-Buy	购买
+Buy	购买	button	exact
 Start Project	创建工程
 Commercial Part No	商用料号
 Part No	料号
@@ -269,16 +280,24 @@ Enabled	已启用
 Disabled	已禁用
 Enable	启用
 Disable	禁用
-Add	添加
-Remove	移除
-Edit	编辑
-Delete	删除
-Clear	清除
-Reset	重置
+Add	添加	button	exact
+Add	添加	menu	exact
+Remove	移除	button	exact
+Remove	移除	menu	exact
+Edit	编辑	button	exact
+Edit	编辑	menu	exact
+Delete	删除	button	exact
+Delete	删除	menu	exact
+Clear	清除	button	exact
+Clear	清除	menu	exact
+Reset	复位	pinout-config	exact
+Reset	重置	button	exact
+Reset	重置	menu	exact
 Restore	恢复
 Apply	应用
 Browse	浏览
-Open	打开
+Open	打开	button	exact
+Open	打开	menu	exact
 Close	关闭
 Save	保存
 Download	下载
@@ -286,9 +305,9 @@ Export	导出
 Update	更新
 Refresh	刷新
 Check for Updates	检查更新
-Back	上一步
-Next	下一步
-Finish	完成
+Back	上一步	button	exact
+Next	下一步	button	exact
+Finish	完成	button	exact
 Cancel	取消
 OK	确定
 Ok	确定
@@ -346,8 +365,1142 @@ Driver Selector	驱动选择器
 Search (Ctrl+F)	搜索（Ctrl+F）
 Register CallBack	注册回调
 Generated Function Calls	生成的函数调用
-Rank	顺序
+Rank	顺序	project-manager	exact
+Rank	顺序	table-header	exact
 Function Name	函数名称
 Peripheral Instance	外设实例
 Do Not Generate Function Call	不生成函数调用
 Visibility (Static)	可见性（Static）
+# Phase 5 additions: Pinout, Clock, Project Manager, and Package Manager UI
+Pinout	引脚分配	menu	exact
+Undo	撤销	menu	exact
+Undo	撤销	button	exact
+Redo	重做	menu	exact
+Redo	重做	button	exact
+Restore Pinout	恢复引脚分配
+Clear Pinouts	清除引脚分配
+Clear Single Mapped Signals	清除单映射信号
+Set unused GPIOs	设置未使用的 GPIO
+Reset used GPIOs	复位已使用的 GPIO
+List Pinout Compatible MCUs	列出引脚兼容的 MCU
+Pinout View Colors	引脚视图颜色
+Generate CSV pinout text file	生成 CSV 引脚文本文件
+Pins/Signals Options...	引脚/信号选项...
+Save As CSV File	另存为 CSV 文件
+Keep Current Signals Placement	保持当前信号位置
+Disable All Modes	禁用所有模式
+Disable all Peripherals and Middlewares modes	禁用所有外设和中间件模式
+Expand all categories	展开所有类别
+Zooming In	放大
+Zooming in	放大
+Zooming Out	缩小
+Zooming out	缩小
+Best fit	最佳适配
+Rotate clockwise	顺时针旋转
+Rotate counter clockwise	逆时针旋转
+Flip Horizontal	水平翻转
+Flip Vertical	垂直翻转
+Rotate 90° clockwise	顺时针旋转 90°
+Rotate 90° counter clockwise	逆时针旋转 90°
+Flip Horizontally between bottom view and top view	在底视图和顶视图之间水平翻转
+Flip Vertically between bottom view and top view	在底视图和顶视图之间垂直翻转
+Reset Zoom	重置缩放
+Resolve Clock Issues	解决时钟问题
+Reset Clock Configuration	重置时钟配置
+Lock Secure Resources	锁定安全资源
+UnLock Secure Resources	解锁安全资源
+ToolChain	工具链	project-manager	exact
+LPBAM Settings	LPBAM 设置
+Debug Authentication Configuration	调试认证配置
+Project Structure	工程结构
+Dual Non Secure / Secure	双非安全 / 安全	project-manager	exact
+Only Secure	仅安全	project-manager	exact
+Only Non Secure	仅非安全	project-manager	exact
+OpenSTLinux Settings	OpenSTLinux 设置
+DeviceTree Root Location	DeviceTree 根目录位置
+Boot Path Selection	启动路径选择
+Boot Path Information	启动路径信息
+Debug Authentication	调试认证
+STM32CubeProgrammer Path	STM32CubeProgrammer 路径
+Manifest Version	清单版本	project-manager	exact
+Manifest Content	清单内容	project-manager	exact
+Packages Manager	软件包管理器
+User Defined Packs Manager	自定义软件包管理器
+Licensing Agreement	许可协议
+Check Connection	检查连接
+Check Firmware & Software	检查固件与软件
+Check Software	检查软件
+Downloading selected software packages	正在下载所选软件包
+Remove selected Firmware	移除所选固件
+Load selected File	加载所选文件
+Download selected Files	下载所选文件
+Checking for Update ...	正在检查更新...
+Checking for Updated Files ...	正在检查更新文件...
+Removing Files ...	正在移除文件...
+Show Only Packs with Label	仅显示带标签的软件包
+Show Packs with Label	显示带标签的软件包
+Show unsupported packs	显示不受支持的软件包
+Show incompatible packs	显示不兼容的软件包
+Show deprecated packs	显示已弃用的软件包
+Add new Url	添加新网址
+STM32Cube MCU Packages and embedded software packs releases	STM32Cube MCU 软件包和嵌入式软件包发行版
+Pause	暂停	button	exact
+Resume	继续	button	exact
+Check	检查	button	exact
+New	新建	button	exact
+New	新建	menu	exact
+# Home, Main Menu, About, Data Collection & Notification Service
+Data collection information notice	数据收集信息声明	global	exact
+Data Collection Information Notice	数据收集信息声明	global	exact
+General Settings	常规设置	global	exact
+ST Int. N.V. (as data controller) collects and uses anonymous features usage statistics (directly or by ST affiliates) when you use the application for the purpose of continuously improving the application.	当您使用本应用程序时，ST Int. N.V.（作为数据控制方）会直接或通过 ST 关联公司收集并使用匿名的功能使用统计信息，以持续改进本应用程序。	global	exact
+<html>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;You can stop the collection of your features usage statistics when you use the application at any time <br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;with effect for the future or update your preferences via the menu Help > User Preferences > General Settings.<br><br></html>	<html>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;您可以随时停止在您使用本应用程序时收集功能使用统计信息（仅对后续生效），<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;或通过菜单“帮助 > 用户首选项 > 常规设置”更新您的偏好设置。<br><br></html>	global	html
+You can stop the collection of your features usage statistics when you use the application at any time	您可以随时停止在您使用本应用程序时收集功能使用统计信息	global	exact
+with effect for the future or update your preferences via the menu Help > User Preferences > General Settings.	（仅对后续生效），或通过菜单“帮助 > 用户首选项 > 常规设置”更新您的偏好设置。	global	exact
+For details please see our	详情请参阅我们的	global	exact
+ and 	 和 	label	exact
+Terms of Use.	使用条款。	global	exact
+Terms of Use	使用条款	global	exact
+STM32CubeMX Notification Service	STM32CubeMX 通知服务	global	exact
+STM32CubeMX Notification Service Form	STM32CubeMX 通知服务表单	global	exact
+Mail address*	邮箱地址*	global	exact
+Company name	公司名称	global	exact
+Country	国家 / 地区	global	exact
+Select a country	选择国家 / 地区	global	exact
+Keep local download history	保留本地下载历史	global	exact
+Subscribe	订阅	button	exact
+Register	注册	button	exact
+Don't ask me again	不再询问	global	exact
+Remember my decision	记住我的选择	global	exact
+Remember my decision.	记住我的选择。	global	exact
+Subscription is subject to privacy notice	订阅受隐私声明约束	global	exact
+Mail address field is mandatory	邮箱地址为必填项	global	exact
+Mail address not valid	邮箱地址无效	global	exact
+Form error	表单错误	global	exact
+The notification service ensures you stay up-to-date by providing timely e-mail alerts about new updates available for the components you have downloaded.	通知服务会通过及时的电子邮件提醒，确保您随时获取已下载组件的最新更新。	global	exact
+You will receive a validation email on your address.\nPlease use the validation link to finalize your subscription.	您的邮箱将收到一封验证邮件。\n请点击其中的验证链接以完成订阅。	global	exact
+You must restart CubeMX to apply these changes.	必须重启 CubeMX 才能应用这些更改。	global	exact
+Hide the output window	隐藏输出窗口	menu	exact
+Show the output window	显示输出窗口	menu	exact
+MCUs Selection	MCU 选择	tab	exact
+Output	输出	tab	exact
+IPs assignment rules	外设分配规则	tab	exact
+Compatible MCUs	兼容 MCU	tab	exact
+DDR Interactive logs	DDR 交互日志	tab	exact
+LPBAM Consistency check result	LPBAM 一致性检查结果	tab	exact
+LPBAM Output Log	LPBAM 输出日志	tab	exact
+MMT Output Log	MMT 输出日志	tab	exact
+Power Consumption Calculator	功耗计算器	global	exact
+Memory Management Tool	内存管理工具	global	exact
+<html>Memory<br>Management&nbsp;</html>	<html>内存<br>管理&nbsp;</html>	global	html
+Multi-Config	多配置	tab	exact
+Unseen updates	未查看的更新	home	exact
+Last modified date :	上次修改日期：	home	exact
+Last modified date : {0}	上次修改日期：{0}	home	template
+Click to visit ST home page	点击访问 ST 主页	global	exact
+Click to view more details	点击查看详细信息	global	exact
+Go to ST home page	访问 ST 主页	global	exact
+Go to ST Community Forum	访问 ST 社区论坛	global	exact
+Go to ST Wiki	访问 ST Wiki	global	exact
+Go to ST Github	访问 ST GitHub	global	exact
+Go to ST Product Longevity Commitment page	访问 ST 产品长期供货承诺页面	global	exact
+Try out STM32 Sidekick, your AI-powered technical assistant	体验 STM32 Sidekick（AI 技术助手）	global	exact
+STM32 Tools	STM32 工具	home	exact
+STMicroelectronics Application Tools	STMicroelectronics 应用工具	home	exact
+Info	信息	button	exact
+Execute	运行	button	exact
+Click for information	点击查看信息	global	exact
+Click to download	点击下载	global	exact
+Click to execute	点击运行	global	exact
+Version {0}	版本 {0}	global	template
+Version : {0}	版本：{0}	global	template
+Copyright (c) 2010-{0} STMicroelectronics	版权所有 (c) 2010-{0} STMicroelectronics	global	template
+Manual Refresh Data	手动刷新数据	global	exact
+Data Refresh	数据刷新	global	exact
+Starting STM32CubeMX	正在启动 STM32CubeMX	global	exact
+Memory Protection Unit for Cortex-M7	Cortex-M7 内存保护单元（MPU）	global	exact
+For this Cortex-M7 device, it is highly recommended to preconfigure the Memory Protection Unit\nto optimize the Speculative Read access of the core.\n\nDo you want to apply now such default configuration ?	对于此 Cortex-M7 器件，强烈建议预配置内存保护单元（MPU）\n以优化内核的推测读取访问。\n\n是否立即应用此默认配置？	global	exact
+ICache, OTP and RO areas configuration	ICache、OTP 与 RO 区域配置	global	exact
+For better performance it is recommended to enable the instruction cache (ICACHE)\n and the MPU to access OTP & RO areas.\n\nDo you want to apply now such default configuration ?	为获得更佳性能，建议启用指令缓存（ICACHE）\n并配置 MPU 以访问 OTP 和 RO 区域。\n\n是否立即应用此默认配置？	global	exact
+Multi-core feature available	支持多核功能	global	exact
+Bare metal feature available	支持裸机功能	global	exact
+TrustZone feature available	支持 TrustZone 功能	global	exact
+M33 Master feature available	支持 M33 主控功能	global	exact
+Do you want to create a new project :	请选择创建新工程的方式：	global	exact
+without TrustZone activated	不启用 TrustZone	global	exact
+with TrustZone activated	启用 TrustZone	global	exact
+Clear list	清空列表	button	exact
+Restart Project	重新创建工程	button	exact
+Required Peripherals	所需外设	table-header	exact
+CLOSE	关闭	button	exact
+CANCEL	取消	button	exact
+BACK	上一步	button	exact
+NEXT	下一步	button	exact
+FINISH	完成	button	exact
+REFRESH	刷新	button	exact
+DOWNLOAD	下载	button	exact
+Confirm	确认	window	exact
+Continue	继续	button	exact
+Copy	复制	button	exact
+Copy	复制	menu	exact
+Paste	粘贴	button	exact
+Paste	粘贴	menu	exact
+Stop	停止	button	exact
+Restart	重新开始	button	exact
+Previous	上一步	button	exact
+Rename	重命名	menu	exact
+Rename	重命名	button	exact
+# Selectors - List Counters, Slider Ranges & Dynamic Templates
+MCUs/MPUs List: {count} item	MCU/MPU 列表：{count} 项	global	template
+MCUs/MPUs List: {count} items	MCU/MPU 列表：{count} 项	global	template
+MCUs/MPUs List: {count} Item	MCU/MPU 列表：{count} 项	global	template
+MCUs/MPUs List: {count} Items	MCU/MPU 列表：{count} 项	global	template
+MCUs/MPUs List: {count} item (No Match)	MCU/MPU 列表：{count} 项（无匹配）	global	template
+MCUs/MPUs List: {count} items (No Match)	MCU/MPU 列表：{count} 项（无匹配）	global	template
+MCUs/MPUs List: {count} Item (No Match)	MCU/MPU 列表：{count} 项（无匹配）	global	template
+MCUs/MPUs List: {count} Items (No Match)	MCU/MPU 列表：{count} 项（无匹配）	global	template
+MCUs/MPUs List: {0} item + {1} similar item	MCU/MPU 列表：{0} 项 + {1} 个相似项	global	template
+MCUs/MPUs List: {0} item + {1} similar items	MCU/MPU 列表：{0} 项 + {1} 个相似项	global	template
+MCUs/MPUs List: {0} items + {1} similar item	MCU/MPU 列表：{0} 项 + {1} 个相似项	global	template
+MCUs/MPUs List: {0} items + {1} similar items	MCU/MPU 列表：{0} 项 + {1} 个相似项	global	template
+MCUs/MPUs List: {0} item (No Match) + {1} similar item	MCU/MPU 列表：{0} 项（无匹配）+ {1} 个相似项	global	template
+MCUs/MPUs List: {0} item (No Match) + {1} similar items	MCU/MPU 列表：{0} 项（无匹配）+ {1} 个相似项	global	template
+MCUs List: {count} Item	MCU 列表：{count} 项	global	template
+MCUs List: {count} Items	MCU 列表：{count} 项	global	template
+MCUs List: {count} item	MCU 列表：{count} 项	global	template
+MCUs List: {count} items	MCU 列表：{count} 项	global	template
+Boards List: {count} item	开发板列表：{count} 项	global	template
+Boards List: {count} items	开发板列表：{count} 项	global	template
+Boards List: {count} Item	开发板列表：{count} 项	global	template
+Boards List: {count} Items	开发板列表：{count} 项	global	template
+Boards List: {count} item (No Match)	开发板列表：{count} 项（无匹配）	global	template
+Boards List: {count} items (No Match)	开发板列表：{count} 项（无匹配）	global	template
+Examples List: {count} Item	示例列表：{count} 项	global	template
+Examples List: {count} Items	示例列表：{count} 项	global	template
+Examples List: {count} items (No Match)	示例列表：{count} 项（无匹配）	global	template
+Examples List: {count} Item (No Match)	示例列表：{count} 项（无匹配）	global	template
+Examples List: {count} Items (No Match)	示例列表：{count} 项（无匹配）	global	template
+Check/Uncheck All ({count})	全选 / 取消全选（{count}）	global	template
+({count}% match)	（匹配度 {count}%）	cross-selector	template
+Board Project Options: {0}	开发板工程选项：{0}	board-selector	template
+Open {0} in Board Selector	在开发板选择器中打开 {0}	global	template
+Open MCU {0} in MCU/MPU Selector	在 MCU/MPU 选择器中打开 MCU {0}	global	template
+Open Board {0} in Board Selector	在开发板选择器中打开开发板 {0}	global	template
+Open Kit {0} in Board Selector	在开发板选择器中打开套件 {0}	global	template
+Open {0} in MCU Selector	在 MCU 选择器中打开 {0}	global	template
+Delete {0} ?	确定删除 {0} 吗？	global	template
+Overwrite {0}?	是否覆盖 {0}？	global	template
+From {0} to {1}	从 {0} 到 {1}	mcu-selector	template
+From {0} to {1} (MHz)	从 {0} 到 {1} (MHz)	mcu-selector	template
+From {0} to {1} (kBytes)	从 {0} 到 {1} (kBytes)	mcu-selector	template
+From {0} to {1} (Bytes)	从 {0} 到 {1} (Bytes)	mcu-selector	template
+From {0} to {1} (US$)	从 {0} 到 {1} (US$)	mcu-selector	template
+From {0} to {1} (V)	从 {0} 到 {1} (V)	mcu-selector	template
+From {0} to {1} (µA)	从 {0} 到 {1} (µA)	mcu-selector	template
+From {0} to {1} (mA)	从 {0} 到 {1} (mA)	mcu-selector	template
+From {0} to {1} (dBm)	从 {0} 到 {1} (dBm)	mcu-selector	template
+From -{0} to {1} (dBm)	从 -{0} 到 {1} (dBm)	mcu-selector	template
+From -{0} to -{1} (dBm)	从 -{0} 到 -{1} (dBm)	mcu-selector	template
+From {0} to {1} (°C)	从 {0} 到 {1} (°C)	mcu-selector	template
+From -{0} to {1} (°C)	从 -{0} 到 {1} (°C)	mcu-selector	template
+From -{0} to -{1} (°C)	从 -{0} 到 -{1} (°C)	mcu-selector	template
+From {0} to {1}	从 {0} 到 {1}	board-selector	template
+From {0} to {1} (US$)	从 {0} 到 {1} (US$)	board-selector	template
+From {0} to {1} (MBit)	从 {0} 到 {1} (MBit)	board-selector	template
+From {0} to {1} (kBytes)	从 {0} 到 {1} (kBytes)	board-selector	template
+# MCU/MPU, Board, Example & Cross Selectors - Common Controls, Columns & Filters
+Frequency	频率	global	exact
+Coprocessor Frequency	协处理器频率	global	exact
+Large Picture	大图	global	exact
+Part number	料号	global	exact
+Part Number	料号	global	exact
+Line	产品线	cross-selector	exact
+Package	封装	pinout-config	exact
+Packages	封装	pinout-config	exact
+Packages	封装	mcu-selector	exact
+Packages	软件包	package-manager	exact
+Pin Count	引脚数	global	exact
+Unit Price for 10kU (US$)	万片参考单价 (US$)	global	exact
+Unit Price (US$)	参考单价 (US$)	global	exact
+Mounted Device	板载器件	global	exact
+Mounted device	板载器件	global	exact
+Kit Contents	套件内容	global	exact
+Included in Kit	包含于套件	global	exact
+Overview	概览	board-selector	exact
+Overview	概览	table-header	exact
+MCU/MPU Series	MCU/MPU 系列	global	exact
+External Flash	外部 Flash	global	exact
+External EEPROM	外部 EEPROM	global	exact
+External RAM	外部 RAM	global	exact
+Ext. Flash	外部 Flash	global	exact
+Ext. EEPROM	外部 EEPROM	global	exact
+Ext. RAM	外部 RAM	global	exact
+RAM Total	RAM 总计	global	exact
+On-chip SRAM	片上 SRAM	global	exact
+Timer Total	定时器总计	global	exact
+Timer 8-bit	8 位定时器	global	exact
+Timer 16-bit	16 位定时器	global	exact
+Timer 32-bit	32 位定时器	global	exact
+AMC Timer	高级电机控制定时器	global	exact
+ADC Total (converters)	ADC 总数（转换器）	global	exact
+ADC 10-bit (channels)	10 位 ADC（通道数）	global	exact
+ADC 12-bit (converters)	12 位 ADC（转换器）	global	exact
+ADC 12-bit (channels)	12 位 ADC（通道数）	global	exact
+ADC 14-bit (converters)	14 位 ADC（转换器）	global	exact
+ADC 14-bit (channels)	14 位 ADC（通道数）	global	exact
+ADC 16-bit (converters)	16 位 ADC（转换器）	global	exact
+ADC 16-bit (channels)	16 位 ADC（通道数）	global	exact
+DAC 12-bit (converters)	12 位 DAC（转换器）	global	exact
+Comparator	比较器	global	exact
+Integrated Op-Amp	集成运放	global	exact
+CAN Total	CAN 总计	global	exact
+I2C Total	I2C 总计	global	exact
+SPI Total	SPI 总计	global	exact
+UART Total	UART 总计	global	exact
+Ethernet Port	以太网端口	global	exact
+USB-C Power Delivery	USB-C 供电（PD）	global	exact
+Quad SPI Total	Quad SPI 总计	global	exact
+Voltage Min	最低电压	global	exact
+Voltage Max	最高电压	global	exact
+Current Lowest	最低电流	global	exact
+Current Run	运行电流	global	exact
+Current Standby	待机电流	global	exact
+RX Current	接收电流	global	exact
+TX Current	发送电流	global	exact
+RX Sensitivity	接收灵敏度	global	exact
+Power Min	最小功率	global	exact
+Power Max	最大功率	global	exact
+Output Power Min	最小输出功率	global	exact
+Output Power Max	最大输出功率	global	exact
+Temperature Min	最低温度	global	exact
+Temperature Max	最高温度	global	exact
+Junction Temp. Min	最低结温	global	exact
+Junction Temp. Max	最高结温	global	exact
+T° Min	最低温度	table-header	exact
+T° Max	最高温度	table-header	exact
+Junction T° Min	最低结温	table-header	exact
+Junction T° Max	最高结温	table-header	exact
+Peripherals	外设	global	exact
+Board Peripherals	开发板外设	global	exact
+Favorites	收藏夹	global	exact
+Favorite	收藏	global	exact
+Favorite Tag	收藏标记	global	exact
+Mark/Unmark as favorite	标记 / 取消标记为收藏	global	exact
+Show only favorites	仅显示收藏项	global	exact
+Show all items	显示全部项	global	exact
+Reset all filters	重置所有筛选器	global	exact
+Save Search	保存搜索	global	exact
+Load Searches	加载搜索	global	exact
+Enter the name of your search:	请输入搜索名称：	global	exact
+Export to Excel	导出到 Excel	global	exact
+Display similar items	显示相似项	global	exact
+Hide similar items	隐藏相似项	global	exact
+Display only exact matching results	仅显示完全匹配的结果	global	exact
+Display more results including those not fully matching criteria	显示更多结果（包括不完全符合条件的项）	global	exact
+Functional Block Diagram	功能框图	global	exact
+Technical Docs	技术文档	global	exact
+Technical documentation	技术文档	global	exact
+CAD Model	CAD 模型	global	exact
+Purchase information	购买信息	global	exact
+Datasheet document	数据手册文档	global	exact
+Download all resources	下载全部资源	global	exact
+Download all resources for selected product	下载所选产品的全部资源	global	exact
+Expand all sections	展开全部章节	global	exact
+Collapse all sections	折叠全部章节	global	exact
+Copy link to clipboard	复制链接到剪贴板	global	exact
+Check/Uncheck All	全选 / 取消全选	global	exact
+Search in this filter	在此筛选器中搜索	global	exact
+Match case	区分大小写	global	exact
+Match whole word	全字匹配	global	exact
+Some of selected	满足任一所选项	global	exact
+All of selected	满足全部所选项	global	exact
+Search for a filter name or value, and locate it below	搜索筛选器名称或值并在下方定位	global	exact
+Expand all filters sections	展开所有筛选分区	global	exact
+Collapse all filters sections	折叠所有筛选分区	global	exact
+Click to remove this value from filter selection	点击从筛选条件中移除此值	global	exact
+Pack All Columns	自动调整所有列宽	menu	exact
+Horizontal Scroll	水平滚动	menu	exact
+Remove Current Column	移除当前列	menu	exact
+Add Columns for Selected Criterias	为所选条件添加列	global	exact
+Reset to Default Columns	重置为默认列	menu	exact
+Select or Unselect all Columns	全选或取消全选所有列	menu	exact
+Deselect all columns	取消全选所有列	menu	exact
+Select all columns	全选所有列	menu	exact
+Click to remove column	点击移除列	global	exact
+<html>Left-click to toggle sort<br>Right-click to show column options</html>	<html>左键单击切换排序<br>右键单击显示列选项</html>	global	html
+Reset selection	重置选择	global	exact
+Reset all	全部重置	global	exact
+Please enter a valid numeric value	请输入有效的数值	global	exact
+Show STM32 products	显示 STM32 产品	global	exact
+Show STM8 products	显示 STM8 产品	global	exact
+Start Project...	创建工程...	global	exact
+Start Project in STM32CubeMX	在 STM32CubeMX 中创建工程	global	exact
+Open in STM32CubeMX	在 STM32CubeMX 中打开	global	exact
+Show Example	显示示例	global	exact
+Start Project from Example	从示例创建工程	global	exact
+Start Project in External IDE	在外部 IDE 中创建工程	global	exact
+Example Features	示例特性	global	exact
+Example Selector Error	示例选择器错误	global	exact
+Configurable	可配置	example-selector	exact
+Configurable	可配置	table-header	exact
+STM32CubeIDE Version	STM32CubeIDE 版本	global	exact
+Driver	驱动	example-selector	exact
+Driver	驱动	table-header	exact
+Driver	驱动	project-manager	exact
+Toolchain	工具链	global	exact
+Toochain	工具链	table-header	exact
+Toochain	工具链	example-selector	exact
+Additional Hardware	附加硬件	global	exact
+SW Package Type	SW 软件包类型	global	exact
+Device Configuration Tool capable	支持器件配置工具	global	exact
+Required Software Package	所需软件包	global	exact
+Minimum Compatible Version	最低兼容版本	global	exact
+Supported Toolchain/IDE	支持的工具链 / IDE	global	exact
+Additional board	附加开发板	global	exact
+Additional component	附加组件	global	exact
+Keywords	关键字	global	exact
+The required SW Package is already installed	所需的 SW 软件包已安装	global	exact
+The required SW Package will be downloaded on 'Start Project'	点击“创建工程”时将下载所需的 SW 软件包	global	exact
+Not available. Please select an item.	不可用，请选择一个项目。	global	exact
+Not available	不可用	global	exact
+This example is still under development and may not be fully functional	该示例仍在开发中，可能尚不具备完整功能	global	exact
+<html>The database file containing the examples is missing.<br>Please do a <b>Refresh Data</b> then retry !</html>	<html>缺少包含示例的数据库文件。<br>请先执行<b>刷新数据</b>后重试！</html>	global	html
+Initialize all peripherals with their default Mode ?	是否将所有外设初始化为默认模式？	global	exact
+Search for Examples using this Board in Example Selector	在示例选择器中搜索使用此开发板的示例	global	exact
+Search for Examples using this MCU in Example Selector	在示例选择器中搜索使用此 MCU 的示例	global	exact
+STM32CubeMX cannot load this MCU	STM32CubeMX 无法加载此 MCU	global	exact
+STM32CubeMX cannot load this Board	STM32CubeMX 无法加载此开发板	global	exact
+Open CAD page	打开 CAD 页面	global	exact
+Copy URL	复制 URL	button	exact
+CAD Warning	CAD 警告	global	exact
+Internet connection is required for CAD resources feature	使用 CAD 资源功能需要网络连接	global	exact
+Computer-Aided Design is no longer available inside STM32CubeMX.	STM32CubeMX 内已不再直接提供计算机辅助设计（CAD）视图。	global	exact
+For security reasons, this feature now opens in your default web browser. You can continue using it there with the same content.	出于安全原因，此功能现改为在默认浏览器中打开，您可在浏览器中继续使用相同内容。	global	exact
+This page is already open in your browser.	此页面已在您的浏览器中打开。	global	exact
+<html>Unable to open the default browser automatically.<br>Please copy and open this URL manually:</html>	<html>无法自动打开默认浏览器。<br>请手动复制并打开此 URL：</html>	global	html
+A network connection is required to proceed	继续操作需要网络连接	global	exact
+Do you want to set your connection parameters now?	是否立即设置连接参数？	global	exact
+Configure your connection settings	配置连接设置	global	exact
+Download new version	下载新版本	global	exact
+Do you want to download the new version of this document?	是否下载此文档的新版本？	global	exact
+Connectivity and Data Management	连接与数据管理	global	exact
+STM32 and STM8 Longevity Commitment	STM32 与 STM8 长期供货承诺	global	exact
+Refresh Data and Technical Docs	刷新数据与技术文档	global	exact
+Check for Update	检查更新	global	exact
+Refresh data is successful	数据刷新成功	global	exact
+Unable to refresh data	无法刷新数据	global	exact
+Refresh all data is successful	全部数据刷新成功	global	exact
+Unable to refresh all data	无法刷新全部数据	global	exact
+Refresh all docs is successful	全部文档刷新成功	global	exact
+Unable to refresh all docs	无法刷新全部文档	global	exact
+Refresh resources is successful	资源刷新成功	global	exact
+Unable to refresh resources	无法刷新资源	global	exact
+Updater is busy. Please wait a bit and retry.	更新程序正忙，请稍候重试。	global	exact
+Match	匹配度	table-header	exact
+Match	匹配度	cross-selector	exact
+Match	匹配度	mcu-selector	exact
+Match	匹配度	board-selector	exact
+Tool	工具	table-header	exact
+Active	量产中	mcu-selector	exact
+Active	量产中	board-selector	exact
+Obsolete	已停产	mcu-selector	exact
+Obsolete	已停产	board-selector	exact
+Proposal	规划中	mcu-selector	exact
+Proposal	规划中	board-selector	exact
+Preview	预览中	mcu-selector	exact
+Preview	预览中	board-selector	exact
+Coming soon	即将推出	mcu-selector	exact
+Coming soon	即将推出	board-selector	exact
+Not Recommended for New Design	不推荐用于新设计	global	exact
+Product is in mass production	产品已量产	global	exact
+Product is discontinued	产品已停产	global	exact
+Product is under characterization	产品正在特性评估中	global	exact
+Product is in design stage	产品处于设计阶段	global	exact
+Product is under study	产品处于研究阶段	global	exact
+Favorite-only/all candidates	仅显示收藏 / 显示全部候选型号	cross-selector	exact
+Save comparison	保存比较	global	exact
+Save the current comparison	保存当前比较	global	exact
+Load comparison	加载比较	global	exact
+Load/delete an existing comparison	加载 / 删除现有比较	global	exact
+Undo previous comparison change (Ctrl+Z)	撤销上一步比较更改（Ctrl+Z）	cross-selector	exact
+Redo next comparison change (Ctrl+Y)	重做下一步比较更改（Ctrl+Y）	cross-selector	exact
+Used ?	参与比较？	cross-selector	exact
+Used ?	参与比较？	table-header	exact
+Importance	重要程度	cross-selector	exact
+Importance	重要程度	table-header	exact
+Category	类别	cross-selector	exact
+Category	类别	table-header	exact
+Parametric	参数项	cross-selector	exact
+Parametric	参数项	table-header	exact
+Prior MCU	原参考 MCU	cross-selector	exact
+Prior MCU	原参考 MCU	table-header	exact
+Product	产品	cross-selector	exact
+Touch Sensing	触摸感应	global	exact
+Hide unused	隐藏未使用项	cross-selector	exact
+Show unused	显示未使用项	cross-selector	exact
+Reset comparison	重置比较	cross-selector	exact
+Copy to clipboard	复制到剪贴板	global	exact
+No info	无信息	cross-selector	exact
+Save this comparison as:	将此比较另存为：	cross-selector	exact
+Invalid name, please choose another one	名称无效，请重新输入	global	exact
+Category of the attribute	属性类别	cross-selector	exact
+Name of the attribute	属性名称	cross-selector	exact
+Activate a switch to use the corresponding attribute in the comparison	启用开关以在比较中使用对应属性	cross-selector	exact
+Click on a bar graph to set the importance of the corresponding attribute in the comparison	点击柱状图以设置对应属性在比较中的重要程度	cross-selector	exact
+Attributes of the MCU we want to compare with ST solutions	需要与 ST 方案进行比较的 MCU 属性	cross-selector	exact
+Please choose a MCU and set some filters before saving the comparison.	保存比较前，请先选择一个 MCU 并设置筛选条件。	cross-selector	exact
+Unable to restore the comparison	无法恢复比较	cross-selector	exact
+Sorry, unable to restore this comparison.	抱歉，无法恢复此比较。	cross-selector	exact
+ST server is not responding.	ST 服务器无响应。	global	exact
+ST server is not responding, please try again later.	ST 服务器无响应，请稍后重试。	global	exact
+Sorry, ST server is overloaded.	抱歉，ST 服务器负载过高。	global	exact
+Cart copied to the system clipboard.\nYou may now paste it in an email or in a Excel sheet	比较列表已复制到系统剪贴板。\n您现在可以将其粘贴到电子邮件或 Excel 表格中	cross-selector	exact
+# Project Manager & Code Generation Dialogs
+Project Folder	工程文件夹	project-manager	exact
+Project Manager Settings	工程管理器设置	global	exact
+Code generator	代码生成器	global	exact
+Generate code	生成代码	global	exact
+Code Generation	代码生成	global	exact
+Warning: Code Generation	警告：代码生成	global	exact
+Warning: Project Structure	警告：工程结构	global	exact
+Open Folder	打开文件夹	button	exact
+Open folder	打开文件夹	button	exact
+Open Project	打开工程	button	exact
+Choose Project Folder	选择工程文件夹	global	exact
+Choose Firmware Folder	选择固件文件夹	global	exact
+Choose Code generation Folder	选择代码生成文件夹	global	exact
+Choose DeviceTree Root Folder	选择 DeviceTree 根目录文件夹	global	exact
+Choose Template Folder	选择模板文件夹	global	exact
+Choose Script File	选择脚本文件	global	exact
+Choice Firmware Library Directory	选择固件库目录	global	exact
+Use installed toolchain / IDE	使用已安装的工具链 / IDE	project-manager	exact
+Default Compiler/Linker	默认编译器 / 链接器	project-manager	exact
+Dual Core Boot Mode	双核启动模式	project-manager	exact
+Add new IDE	添加新 IDE	project-manager	exact
+Add Toolchain	添加工具链	project-manager	exact
+Toolchain Settings	工具链设置	project-manager	exact
+Other Toolchains (GPDSC)	其他工具链（GPDSC）	project-manager	exact
+Basic	基础	project-manager	exact
+Advanced	高级	project-manager	exact
+Default	默认	project-manager	exact
+Both CPUs booting at once	双 CPU 同时启动	project-manager	exact
+CM7 booting, CM4 gated	CM7 启动，CM4 门控	project-manager	exact
+CM4 booting, CM7 gated	CM4 启动，CM7 门控	project-manager	exact
+CM7 in D1 booting, CM4 in D2 gated	D1 域 CM7 启动，D2 域 CM4 门控	project-manager	exact
+CM4 in D1 booting, CM7 in D2 gated	D1 域 CM4 启动，D2 域 CM7 门控	project-manager	exact
+None: custom mode	无：自定义模式	project-manager	exact
+Default – Mapping suitable strategy depending on RTOS selection.	默认 —— 根据 RTOS 选择自动映射合适策略。	project-manager	exact
+Generic Strategy #1 - Custom implementation	通用策略 #1 - 自定义实现	project-manager	exact
+Generic Strategy #2 - Allow lock usage from interrupts	通用策略 #2 - 允许在中断中使用锁	project-manager	exact
+Generic Strategy #3 - Deny lock usage from interrupts	通用策略 #3 - 禁止在中断中使用锁	project-manager	exact
+FreeRTOS Strategy #4 - Allow lock usage from interrupts	FreeRTOS 策略 #4 - 允许在中断中使用锁	project-manager	exact
+FreeRTOS Strategy #5 - Deny lock usage from interrupts	FreeRTOS 策略 #5 - 禁止在中断中使用锁	project-manager	exact
+Save configuration automatically when generating code	生成代码时自动保存配置	project-manager	exact
+Use Software Pack Library in the project	在工程中使用软件包库	project-manager	exact
+Compiler Optimizations	编译器优化	project-manager	exact
+Optimize Size	优化代码体积	project-manager	exact
+Optimize Speed	优化运行速度	project-manager	exact
+Balanced Size/Speed	平衡体积与速度	project-manager	exact
+Local Firmware	本地固件	project-manager	exact
+No Firmware Available	无可用固件	project-manager	exact
+Migrate to the latest supported Firmware version	迁移到最新支持的固件版本	project-manager	exact
+New STM32Cube firmware version available	有新的 STM32Cube 固件版本可用	global	exact
+Migrate	迁移	button	exact
+Set Connection	设置连接	button	exact
+IP Name	外设名称	table-header	exact
+IP Name	外设名称	project-manager	exact
+Peripheral Instance Name	外设实例名称	table-header	exact
+Peripheral Instance Name	外设实例名称	project-manager	exact
+Not to be generated	不生成	table-header	exact
+Not to be generated	不生成	project-manager	exact
+Visibility	可见性	table-header	exact
+Visibility	可见性	project-manager	exact
+Queue	队列	table-header	exact
+Up step	上移	project-manager	exact
+Down step	下移	project-manager	exact
+Reset to alphabetical order	重置为字母顺序	project-manager	exact
+Select your templates	选择模板	project-manager	exact
+Selected Templates	已选模板	project-manager	exact
+Available Templates	可用模板	project-manager	exact
+Add >>	添加 >>	button	exact
+Add All >>	全部添加 >>	button	exact
+<< Remove	<< 移除	button	exact
+<< Remove All	<< 全部移除	button	exact
+Source Folder	源文件夹	project-manager	exact
+Destination Folder	目标文件夹	project-manager	exact
+Use default location	使用默认位置	project-manager	exact
+Location	位置	project-manager	exact
+Please select your destination folder before to click OK, otherwise click Cancel.	请先选择目标文件夹再点击确定，否则请点击取消。	project-manager	exact
+DeviceTree Root Location (CA35)	DeviceTree 根目录位置 (CA35)	project-manager	exact
+DeviceTree Root Location (CM33)	DeviceTree 根目录位置 (CM33)	project-manager	exact
+<html>Boot Path<br/>and Debug Authentication</html>	<html>启动路径<br/>与调试认证</html>	project-manager	html
+Boot Path	启动路径	project-manager	exact
+Boot Path Image	启动路径图示	project-manager	exact
+Define your boot Path	定义启动路径	project-manager	exact
+Graphical Boot Representation	图形化启动示意	project-manager	exact
+Application (Default Boot Path)	应用程序（默认启动路径）	project-manager	exact
+No boot path selected (Nothing to configure)	未选择启动路径（无需配置）	project-manager	exact
+Which is your target board?	您的目标开发板是哪一款？	project-manager	exact
+Use Default Path	使用默认路径	project-manager	exact
+Use Default Reference Location	使用默认参考位置	project-manager	exact
+Reference Location	参考位置	project-manager	exact
+Config Files Location	配置文件位置	project-manager	exact
+Edit Config Files	编辑配置文件	project-manager	exact
+Generate DA Folder	生成 DA 文件夹	project-manager	exact
+Python Machine Path	Python 解释器路径	project-manager	exact
+OEM-iRoT Location	OEM-iRoT 位置	project-manager	exact
+OEM-uRoT Location	OEM-uRoT 位置	project-manager	exact
+Enable Linker File(s) Update	启用链接脚本更新	project-manager	exact
+Reinitialize Linker File(s)	重新初始化链接脚本	project-manager	exact
+Sign Binary(ies)	签名二进制文件	project-manager	exact
+Start address	起始地址	project-manager	exact
+End address	结束地址	project-manager	exact
+XML location	XML 位置	project-manager	exact
+Key location	密钥位置	project-manager	exact
+Signature	签名	project-manager	exact
+Mapping	内存映射	project-manager	exact
+Linker	链接器	project-manager	exact
+Configure	配置	button	exact
+Select	选择	button	exact
+Select	选择	table-header	exact
+Non Secure	非安全	project-manager	exact
+This Boot Path is not yet supported.	暂不支持此启动路径。	project-manager	exact
+No secure boot path available when TrustZone is deactivated	未启用 TrustZone 时无可用的安全启动路径	project-manager	exact
+Generating Project...	正在生成工程...	global	exact
+Code generation...	正在生成代码...	global	exact
+Loading old project settings...	正在加载旧工程设置...	global	exact
+Saving user data (Backup previous files)...	正在保存用户数据（备份旧文件）...	global	exact
+Generating user source code...	正在生成用户源代码...	global	exact
+Search needed files for the project...	正在搜索工程所需文件...	global	exact
+Copying libraries files...	正在复制库文件...	global	exact
+Saving project settings...	正在保存工程设置...	global	exact
+Generate GPDSC File...	正在生成 GPDSC 文件...	global	exact
+Generating EWARM project...	正在生成 EWARM 工程...	global	exact
+Generating Keil project...	正在生成 Keil 工程...	global	exact
+Generating TrueSTUDIO project...	正在生成 TrueSTUDIO 工程...	global	exact
+Generating SW4STM32 project...	正在生成 SW4STM32 工程...	global	exact
+Generating GPDSC Format project...	正在生成 GPDSC 格式工程...	global	exact
+Checking application status	正在检查应用状态	global	exact
+Checking Peripheral status	正在检查外设状态	global	exact
+Error in Project Generation	工程生成出错	global	exact
+The Code is successfully generated under :	代码已成功生成到以下目录：	global	exact
+Project language : C	工程语言：C	label	exact
+Project language : Cpp	工程语言：C++	label	exact
+Project language : C++	工程语言：C++	label	exact
+Do you still want to generate code ?	是否仍要继续生成代码？	global	exact
+WARNINGS:	警告：	global	exact
+WARNINGS :	警告：	global	exact
+Main Application status:	主应用状态：	global	exact
+You have changed your project Structure.	您已更改工程结构。	global	exact
+You have changed your project option.	您已更改工程选项。	global	exact
+Do you want to continue?	是否继续？	global	exact
+Your Boot Path settings will be lost.	您的启动路径设置将会丢失。	global	exact
+Your boot Path settings will be lost.	您的启动路径设置将会丢失。	global	exact
+Please enter Project Name before !	请先输入工程名称！	global	exact
+The Project Name cannot be empty. Please indicate Project Name.	工程名称不能为空，请输入工程名称。	global	exact
+The Project Location cannot be empty. Please indicate Project Location Folder.	工程位置不能为空，请指定工程位置文件夹。	global	exact
+The Makefile project name cannot contain white spaces.	Makefile 工程名称不能包含空格。	global	exact
+The CMake project name cannot contain white spaces or any special characters except '-' and '_'	CMake 工程名称不能包含空格或除“-”和“_”以外的特殊字符	global	exact
+The Project Folder is a File. It cannot be used as a Folder. Please change Project Folder.	所选工程路径是一个文件，不能作为文件夹使用，请更改工程文件夹。	global	exact
+The Project file cannot be written (Read Only)	无法写入工程文件（只读）	global	exact
+Two Projects (.ioc) cannot be created in the same folder.	同一文件夹中不能创建两个工程（.ioc）。	global	exact
+Please enter an Hexadecimal number [0x---] for Minimum Heap Size	请为最小堆大小输入十六进制数（如 0x200）	global	exact
+Please enter an Hexadecimal number [0x---] for Minimum Stack Size	请为最小栈大小输入十六进制数（如 0x400）	global	exact
+WARNING!! Generating under root may corrupt your previous generated project.\n Do you want to continue anyway?	警告！！在根目录下生成可能会损坏先前生成的工程。\n是否仍要继续？	global	exact
+WARNING!! Your previous generated project under root could be corrupted.\n Do you want to continue anyway?	警告！！先前在根目录下生成的工程可能会被损坏。\n是否仍要继续？	global	exact
+No Firmware Package is selected on Project Setting.\nPlease use 'Updater' Module to check connection on 'ST Server' and set proxy if necessary.	工程设置中未选择固件包。\n请使用“更新程序”模块检查与 ST 服务器的连接，并在必要时设置代理。	global	exact
+Code is being generated:\nYou need to finish (or cancel) it before to exit from MicroXplorer.	正在生成代码：\n请先等待生成完成（或取消）后再退出。	global	exact
+When RTOS is used, it is strongly recommended to use a HAL timebase source other than the Systick.	使用 RTOS 时，强烈建议使用除 Systick 以外的 HAL 时基源。	global	exact
+The HAL timebase source can be changed from the Pinout tab under SYS	可在“引脚与配置”页签下的 SYS 中更改 HAL 时基源	global	exact
+Please install {0} toolchain to open the project.	请安装 {0} 工具链以打开该工程。	global	template
+The Firmware Package ({0}) or one of its dependencies required by the Project is not available in your STM32CubeMX Repository.\nDo you want to download this now ?	工程所需的固件包（{0}）或其某个依赖项在当前 STM32CubeMX 仓库中不可用。\n是否立即下载？	global	template
+The Firmware Package (STM32Cube {0} {1}) or one of its dependencies required by the Project is not available in your STM32CubeMX Repository.\nDo you want to download this now ?	工程所需的固件包（STM32Cube {0} {1}）或其某个依赖项在当前 STM32CubeMX 仓库中不可用。\n是否立即下载？	global	template
+This Project File ({0}) already exist in chosen folder.\nOverwrite this file by this new Project ?	所选文件夹中已存在工程文件（{0}）。\n是否用新工程覆盖该文件？	project-manager	template
+A Project File ({0}) already exist in chosen folder.\nTwo Projects (.ioc) cannot be created in the same folder.	所选文件夹中已存在工程文件（{0}）。\n同一文件夹中不能创建两个工程（.ioc）。	project-manager	template
+# File Manager, Import Project & Compare Projects
+Load Project	加载工程	global	exact
+Clear Recent Projects List	清空最近工程列表	menu	exact
+STM32CubeMX project Files (.ioc)	STM32CubeMX 工程文件 (.ioc)	global	exact
+STM32CubeMX project Files	STM32CubeMX 工程文件	global	exact
+Search Pinout Compatible	搜索引脚兼容 MCU	global	exact
+Warning: Search Pinout Compatible	警告：搜索引脚兼容 MCU	global	exact
+Warning: Access Denied	警告：拒绝访问	global	exact
+Project {0} has been modified would you like to save the project ?	工程 {0} 已被修改，是否保存该工程？	global	template
+Project {0} has been modified, you need to save the project before search.	工程 {0} 已被修改，搜索前需要先保存工程。	global	template
+{0} project already exists would you like to overwrite it ?	工程 {0} 已存在，是否覆盖？	global	template
+Issue encountered during the save of the project	保存工程时遇到问题	global	exact
+DataBase not compatible with this version of Software	数据库与此软件版本不兼容	global	exact
+Select an import project	选择要导入的工程	global	exact
+A valid Imported Project must be selected	必须选择有效的待导入工程	global	exact
+A valid existing Project must be selected	必须选择有效的现有工程	global	exact
+Import Pinout/Clock Configuration/Configuration Settings	导入引脚分配 / 时钟配置 / 参数配置	global	exact
+Automatic Import	自动导入	global	exact
+Manual Import	手动导入	global	exact
+Peripheral List	外设列表	global	exact
+Try Import	尝试导入	button	exact
+Show View	显示视图	global	exact
+Import Status	导入状态	global	exact
+Import Error	导入错误	global	exact
+Pin to pin Import Error	引脚兼容导入错误	global	exact
+Project is successfully imported.	工程导入成功。	global	exact
+Import Pinning Status	导入引脚锁定状态	global	exact
+Import Peripherals Configuration	导入外设配置	global	exact
+Unmap signals related to a mode that could not be imported	取消映射无法导入的模式相关信号	global	exact
+Compare Project	比较工程	global	exact
+Compare Result	比较结果	global	exact
+Compare Error	比较错误	global	exact
+Comparison failed	比较失败	global	exact
+Comparison done	比较完成	global	exact
+Generic information	常规信息	global	exact
+Peripherals information	外设信息	global	exact
+Others settings	其他设置	global	exact
+Category Name	类别名称	table-header	exact
+Ip Name	外设名称	table-header	exact
+Parameters Settings	参数设置	table-header	exact
+Configuration Settings	配置设置	global	exact
+Memory Security Attributes Settings	存储器安全属性设置	global	exact
+Memory Privilege Attributes Settings	存储器特权属性设置	global	exact
+Structure	结构	table-header	exact
+# Pinout & Configuration, GPIO, NVIC, DMA, Compatible MCUs & Colors
+Select Components	选择组件	global	exact
+Add pack software component to the project	向工程添加软件包组件	global	exact
+Manage Software Packs	管理软件包	global	exact
+Install, Remove, check for new embedded software package releases.	安装、移除或检查新的嵌入式软件包发行版。	global	exact
+Undo Mode and pinout	撤销模式与引脚更改	pinout-config	exact
+Redo Mode and pinout	重做模式与引脚更改	pinout-config	exact
+Reset Layout	重置布局	pinout-config	exact
+Layout reset	重置布局	pinout-config	exact
+Pinout view	引脚视图	button	exact
+System view	系统视图	button	exact
+Mode and Configuration	模式与配置	pinout-config	exact
+{0} Mode and Configuration	{0} 模式与配置	pinout-config	template
+{0} Configuration	{0} 配置	pinout-config	template
+Restore default IP configuration	恢复默认外设配置	pinout-config	exact
+Restore default current IP Configuration	恢复当前外设默认配置	pinout-config	exact
+Collapse all categproes	折叠所有类别	pinout-config	exact
+Collapse all categories	折叠所有类别	pinout-config	exact
+Peripherals are sorted by their categories	按类别排序外设	pinout-config	exact
+Peripherals are sorted alphabetically	按字母顺序排序外设	pinout-config	exact
+Show contexts	显示上下文	pinout-config	exact
+Show power domain	显示电源域	pinout-config	exact
+Dynamical initializer column	动态初始化器列	pinout-config	exact
+Find Peripheral	查找外设	pinout-config	exact
+Show User Label	显示用户标签	pinout-config	exact
+Show User Label instead of Signal	显示用户标签而非信号名称	pinout-config	exact
+Swap pins	交换引脚	pinout-config	exact
+Unused GPIOs: {count}	未使用的 GPIO：{count}	pinout-config	template
+Unused GPIOs:	空闲 GPIO：	label	exact
+Enter User Label	输入用户标签	pinout-config	exact
+Signal Pinning	信号固定	pinout-config	exact
+Signal Unpinning	取消信号固定	pinout-config	exact
+Signal(s) Pinning	固定信号	pinout-config	exact
+Signal(s) Unpinning	取消固定信号	pinout-config	exact
+Pin Locking	引脚锁定	pinout-config	exact
+Pin locking	锁定引脚	pinout-config	exact
+Pin unlocking	解锁引脚	pinout-config	exact
+Pin Stacking	引脚堆叠	pinout-config	exact
+Pin Unstacked	取消引脚堆叠	pinout-config	exact
+Pin Reservation	引脚保留	pinout-config	exact
+Pin reservation	引脚保留	pinout-config	exact
+Pin Reserved	已保留引脚	pinout-config	exact
+Pin Security assignment	引脚安全分配	pinout-config	exact
+Standard Mode	标准模式	pinout-config	exact
+Go to Extended Mode	切换到扩展模式	pinout-config	exact
+Back to Standard Mode	返回标准模式	pinout-config	exact
+No Configuration	无配置	pinout-config	exact
+Free	空闲	pinout-config	exact
+Export pinout with Alt. Functions	导出引脚分配（含复用功能）	pinout-config	exact
+Export pinout without Alt. Functions	导出引脚分配（不含复用功能）	pinout-config	exact
+CSV file generation	CSV 文件生成	pinout-config	exact
+The pinout configuration will be cleared:\nwould you like to continue anyway ?	引脚分配配置将被清除：\n是否仍要继续？	pinout-config	exact
+All IPs (Middlewares) will be disabled:\nwould you like to continue anyway ?	所有外设（和中间件）将被禁用：\n是否仍要继续？	pinout-config	exact
+Category view	按类别视图	pinout-config	exact
+Context Initialization view	按初始化上下文视图	pinout-config	exact
+Context Execution view	按执行上下文视图	pinout-config	exact
+Power Domain view	按电源域视图	pinout-config	exact
+... by Category	...按类别	pinout-config	exact
+... by Context Initialization	...按初始化上下文	pinout-config	exact
+... by Context Execution	...按执行上下文	pinout-config	exact
+... by Power Domain	...按电源域	pinout-config	exact
+Choose filters ...	选择筛选器...	pinout-config	exact
+No Filter	无筛选	pinout-config	exact
+Init Filter	初始筛选	pinout-config	exact
+Control	控制	pinout-config	exact
+Security	安全	pinout-config	exact
+System	系统	pinout-config	exact
+Application	应用	pinout-config	exact
+Initializer	初始化器	table-header	exact
+Domain	域	table-header	exact
+Unused Software Packs	未使用的软件包	pinout-config	exact
+Check All	全选	menu	exact
+Uncheck All	取消全选	menu	exact
+New name:	新名称：	pinout-config	exact
+Pin Configuration	引脚配置	pinout-config	exact
+Number of GPIOs	GPIO 数量	pinout-config	exact
+GPIO Type	GPIO 类型	pinout-config	exact
+Input	输入	pinout-config	exact
+Output	输出	pinout-config	exact
+Pinout Compatible	引脚兼容 MCU	global	exact
+MCUs Filters	MCU 筛选器	global	exact
+Search Options	搜索选项	global	exact
+Ignore Pinning Status	忽略引脚锁定状态	global	exact
+Ignore Power Pins	忽略电源引脚	global	exact
+Ignore System Pins	忽略系统引脚	global	exact
+MCUs List	MCU 列表	global	exact
+Load MCUs ...	正在加载 MCU...	global	exact
+OK, Import	确定并导入	button	exact
+Signals to remap	需重映射的信号	table-header	exact
+Comments	备注	table-header	exact
+List of Compatible MCUs:	兼容 MCU 列表：	global	exact
+Select an MCU from the list	请从列表中选择一个 MCU	global	exact
+Error: Pinout Compatible	错误：引脚兼容搜索	global	exact
+Total to be discovered: {count}	待检索总数：{count}	pinout-config	template
+Full Compatible	完全兼容	pinout-config	exact
+HW compatible	硬件兼容	pinout-config	exact
+Need HW change	需修改硬件	pinout-config	exact
+Incompatible	不兼容	pinout-config	exact
+Pinout View Options	引脚视图选项	global	exact
+See Default Color	查看默认颜色	global	exact
+Display the default colors	显示默认颜色	global	exact
+Reset To Default Color	恢复默认颜色	global	exact
+Set back all the colors to their default values	将所有颜色恢复为默认值	global	exact
+Click to select a pinout view option from the table to change its color.	点击表格中的引脚视图选项以更改其颜色。	global	exact
+Pin In Use Background Color	已使用引脚背景色	global	exact
+Pin In Use Text Color	已使用引脚文字色	global	exact
+Pin Not In Use Background Color	未使用引脚背景色	global	exact
+Pin Not In Use Text Color	未使用引脚文字色	global	exact
+Popup In Use Color	已使用信号弹窗颜色	global	exact
+Popup Not In Use Color	未使用信号弹窗颜色	global	exact
+Pin Single Mapped Background Color	单映射引脚背景色	global	exact
+Pin Power Background Color	电源引脚背景色	global	exact
+Pin Power Text Color	电源引脚文字色	global	exact
+Alternate Pin Background Color	复用引脚背景色	global	exact
+Alternate Pin Text Color	复用引脚文字色	global	exact
+Block Pin Background Color	引脚块背景色	global	exact
+Block Pin Text Color	引脚块文字色	global	exact
+Reserved Pin Background Color	保留引脚背景色	global	exact
+Reserved Pin Text Color	保留引脚文字色	global	exact
+Mono IO Pin Background Color	单 IO 引脚背景色	global	exact
+Unmapped Lock Pin Background Color	未映射锁定引脚背景色	global	exact
+Unmapped Lock Pin Text Color	未映射锁定引脚文字色	global	exact
+Pin Moved Background Color	移动引脚背景色	global	exact
+Pin Moved Text Color	移动引脚文字色	global	exact
+Chip 3D Border1 Color	芯片 3D 边框 1 颜色	global	exact
+Chip 3D Border2 Color	芯片 3D 边框 2 颜色	global	exact
+Chip Gradient1 Color	芯片渐变 1 颜色	global	exact
+Chip Gradient2 Color	芯片渐变 2 颜色	global	exact
+Zero Pin Circle Foreground Color	1 号引脚圆点前景色	global	exact
+Pin Name	引脚名称	global	exact
+Signal Name	信号名称	global	exact
+Signal on Pin	引脚信号	global	exact
+Search Signals	搜索信号	global	exact
+Show only Modified Pins	仅显示已修改引脚	global	exact
+Modified	已修改	table-header	exact
+Group By Peripherals	按外设分组	global	exact
+Show All	显示全部	global	exact
+Expand Peripherals	展开外设	global	exact
+Set all free pins as Analog	将所有空闲引脚设置为模拟模式	global	exact
+There are no parameters to be configured.	没有可配置的参数。	global	exact
+Only Pins respecting the search criterion are shown.	仅显示符合搜索条件的引脚。	global	exact
+These pins can't be configured together. They have no common parameters.	无法同时配置这些引脚，它们没有公共参数。	global	exact
+The selected pins can not be configured together. They have no common parameters...	无法同时配置所选引脚，它们没有公共参数...	global	exact
+Select Pins from table to configure them.	从表格中选择引脚以进行配置。	global	exact
+Multiple selection is Allowed.	支持多选。	global	exact
+Not Configured	未配置	pinout-config	exact
+Code generation	代码生成	tab	exact
+Code generation	代码生成	pinout-config	exact
+Priority Group	优先级分组	pinout-config	exact
+Preemption Priority	抢占优先级	global	exact
+Premption Priority	抢占优先级	global	exact
+Sub Priority	子优先级	global	exact
+Force DMA channels Interrupts	强制启用 DMA 通道中断	global	exact
+NMI and BusFault IRQs target Non-Secure state	NMI 和 BusFault 中断指向非安全状态	global	exact
+Prioritize Secure exceptions	优先处理安全异常	global	exact
+Uses FreeRTOS functions	使用 FreeRTOS 函数	global	exact
+Sort by Premption Priority and Sub Priority	按抢占优先级与子优先级排序	global	exact
+Sort by Premption Priority	按抢占优先级排序	global	exact
+Sort by interrupts names	按中断名称排序	global	exact
+available interrupts	可用中断	pinout-config	exact
+enabled interrupts	已启用中断	pinout-config	exact
+all interrupts	所有中断	pinout-config	exact
+Interrupt	中断	table-header	exact
+Interrupt	中断	pinout-config	exact
+Interrupt name	中断名称	table-header	exact
+Interrupt name	中断名称	pinout-config	exact
+Enabled interrupt table	已启用中断表	global	exact
+Generate Enable in Init	在初始化中生成使能代码	table-header	exact
+Generate Enable in Init	在初始化中生成使能代码	pinout-config	exact
+Call HAL handler	调用 HAL 处理函数	table-header	exact
+Call HAL handler	调用 HAL 处理函数	pinout-config	exact
+Generate IRQ handler	生成 IRQ 处理函数	table-header	exact
+Generate IRQ handler	生成 IRQ 处理函数	pinout-config	exact
+Select for init sequence ordering	选择以参与初始化顺序排序	table-header	exact
+Select/deselect all	全选 / 取消全选	global	exact
+Move up	上移	button	exact
+Move down	下移	button	exact
+Rank	顺序	pinout-config	exact
+Show	显示	pinout-config	exact
+Search text in interrupt list	在中断列表中搜索文本	global	exact
+Find previous occurrence in table	在表格中查找上一项	global	exact
+Find next occurrence in table	在表格中查找下一项	global	exact
+Interrupt unmasking ordering table (interrupt init code is moved after all the peripheral init code)	中断使能排序表（中断初始化代码将移至所有外设初始化代码之后）	global	exact
+NVIC configuration warning	NVIC 配置警告	global	exact
+DMA Request	DMA 请求	global	exact
+DMA request	DMA 请求	global	exact
+DMA Request Settings	DMA 请求设置	global	exact
+DMA Request Generator Settings	DMA 请求生成器设置	global	exact
+DMA Request Synchronization Settings	DMA 请求同步设置	global	exact
+DMA Request Security/Privilege	DMA 请求安全 / 特权	global	exact
+Stream	数据流	table-header	exact
+Stream	数据流	pinout-config	exact
+Channel	通道	table-header	exact
+Request	请求	table-header	exact
+Request	请求	pinout-config	exact
+Instance	实例	table-header	exact
+Direction	方向	table-header	exact
+Direction	方向	pinout-config	exact
+Priority	优先级	table-header	exact
+Priority	优先级	pinout-config	exact
+Increment Address	地址自增	pinout-config	exact
+Data Width	数据宽度	pinout-config	exact
+Peripheral Data Width	外设数据宽度	pinout-config	exact
+Memory Data Width	内存数据宽度	pinout-config	exact
+Use Fifo	使用 FIFO	pinout-config	exact
+Threshold	阈值	pinout-config	exact
+Burst Size	突发大小	pinout-config	exact
+Peripheral Burst Size	外设突发大小	pinout-config	exact
+Memory Burst Size	内存突发大小	pinout-config	exact
+Use MDMA	使用 MDMA	pinout-config	exact
+Memory	内存	pinout-config	exact
+Src Memory	源内存	pinout-config	exact
+Dst Memory	目标内存	pinout-config	exact
+Channel Secured	通道安全	pinout-config	exact
+Channel Privileged	通道特权	pinout-config	exact
+Source Security	源安全属性	pinout-config	exact
+Destination Security	目标安全属性	pinout-config	exact
+Request generation Signal	请求生成信号	pinout-config	exact
+Signal polarity	信号极性	pinout-config	exact
+Request number	请求数量	pinout-config	exact
+Synchronization signal	同步信号	pinout-config	exact
+Enable synchronization	启用同步	pinout-config	exact
+Enable event	启用事件	pinout-config	exact
+No available DMA requests for configured peripherals	已配置的外设没有可用的 DMA 请求	global	exact
+No available DMA requests for this peripheral	该外设没有可用的 DMA 请求	global	exact
+A mandatory Request is selected: it can't be deleted	已选中必需请求，无法删除	global	exact
+# Clock Configuration & Clock Wizard
+Clock Tree Configuration	时钟树配置	global	exact
+Clock configuration	时钟配置	global	exact
+Clock Wizard	时钟向导	global	exact
+Input frequency	输入频率	clock-config	exact
+AHB bus, core, memory and DMA (MHz)	AHB 总线、内核、存储器和 DMA (MHz)	clock-config	exact
+Search...	搜索...	clock-config	exact
+{count} match	匹配 {count} 项	label	template
+{count} matches	匹配 {count} 项	label	template
+No solution found using the current selected sources.	当前选择的时钟源无法满足要求。	label	exact
+Do you want to use other sources?	是否尝试其他时钟源？	label	exact
+Lock	锁定	clock-config	exact
+lock	锁定	clock-config	exact
+Unlock	解锁	clock-config	exact
+Secure	安全	clock-config	exact
+Searching Solution, Please Wait...	正在搜索时钟方案，请稍候...	global	exact
+Clock configuration reset, Please Wait...	正在重置时钟配置，请稍候...	global	exact
+Clock configuration will be reset to default state.\nWould you like to continue ?	时钟配置将重置为默认状态。\n是否继续？	global	exact
+Do not show this message again.	不再显示此消息。	global	exact
+Remember my decision for next projects.	为后续工程记住我的选择。	global	exact
+Do you want to run automatic clock issues solver ?	是否运行自动时钟问题求解器？	global	exact
+Otherwise you can do it later by clicking on button “Resolve Clock Issues”	否则您稍后可以点击“解决时钟问题”按钮进行求解	global	exact
+Cannot found a solution for some constraints.	未能针对某些约束条件找到解决方案。	global	exact
+No solution found using the current selected sources.\n Do you want to use other sources?	使用当前所选时钟源未找到解决方案。\n是否尝试其他时钟源？	global	exact
+No solution found for the configuration chosen	所选配置未找到解决方案	global	exact
+Frequency searched for is out of range	搜索的目标频率超出范围	global	exact
+Invalid frequency	无效频率	global	exact
+This modification will disable lock feature (all locked fields will be unlocked)	此修改将禁用锁定功能（所有已锁定字段将被解锁）	global	exact
+No MCU is loaded.	未加载 MCU。	global	exact
+The loaded MCU has no clock tree to resolve.	当前加载的 MCU 没有可求解的时钟树。	global	exact
+Source configured in BYPASS Mode	时钟源已配置为旁路模式（BYPASS）	clock-config	exact
+Source configured in DIGBYPASS Mode	时钟源已配置为数字旁路模式（DIGBYPASS）	clock-config	exact
+Source configured in BYPASS Mode for RTC only	时钟源仅针对 RTC 配置为旁路模式（BYPASS）	clock-config	exact
+Source configured in Crystal Mode for RTC only	时钟源仅针对 RTC 配置为晶振模式	clock-config	exact
+Source configured in Crystal Mode	时钟源已配置为晶振模式	clock-config	exact
+This source cannot be selected because it's not enabled,	该时钟源未启用，无法选择，	clock-config	exact
+Enable it from Pinout or choose another source	请在“引脚与配置”中启用或选择其他时钟源	clock-config	exact
+This element is not available	此元素不可用	clock-config	exact
+To enable it go back to IP RCC in Pinout Tab	如需启用，请返回“引脚与配置”页签中的 RCC 外设	clock-config	exact
+# Package Manager, Updater, Connection Settings & Software Packs Selector
+Embedded Software Packages Manager	嵌入式软件包管理器	global	exact
+STM32Cube MCU Packages	STM32Cube MCU 软件包	global	exact
+Installed Version	已安装版本	global	exact
+Available Version	可用版本	global	exact
+<html><b>Status</b></html>	<html><b>状态</b></html>	package-manager	html
+<html><b><center>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Description</center></b></html>	<html><b><center>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;说明</center></b></html>	package-manager	html
+<html><b>Installed Version</b></html>	<html><b>已安装版本</b></html>	package-manager	html
+<html><b>Available Version</b></html>	<html><b>可用版本</b></html>	package-manager	html
+<html><b><center>Vendor</center></b></html>	<html><b><center>厂商</center></b></html>	package-manager	html
+<html><b><center>Name</center></b></html>	<html><b><center>名称</center></b></html>	package-manager	html
+Updater Settings	更新程序设置	global	exact
+Connection Parameters	连接参数	global	exact
+Notification Service	通知服务	global	exact
+Firmware Repository	固件仓库	global	exact
+Repository Folder	仓库文件夹	global	exact
+Check and Update Settings	检查与更新设置	global	exact
+Manual Check	手动检查	global	exact
+Automatic Check	自动检查	global	exact
+Interval between two Checks (days)	两次检查间隔（天）	global	exact
+Interval between two data-refreshs (days)	两次数据刷新间隔（天）	global	exact
+Automaticaly Update for a Patch	自动更新补丁	global	exact
+Startup Settings	启动设置	global	exact
+Data Auto-Refresh	数据自动刷新	global	exact
+No Auto-Refresh at Application start	启动应用时不自动刷新	global	exact
+Auto-Refresh Data-only at Application start	启动应用时仅自动刷新数据	global	exact
+Auto-Refresh Data and Docs at Application start	启动应用时自动刷新数据和文档	global	exact
+No refresh data at application start	启动应用时不刷新数据	global	exact
+Automatically refresh data at application start	启动应用时自动刷新数据	global	exact
+Automatically refresh data and technical documentation at application start	启动应用时自动刷新数据与技术文档	global	exact
+Proxy Server Type	代理服务器类型	global	exact
+No Proxy	不使用代理	global	exact
+Use System Proxy Parameters	使用系统代理参数	global	exact
+Manual Configuration of Proxy Server	手动配置代理服务器	global	exact
+Recommendation	建议	package-manager	exact
+Proxy HTTP	HTTP 代理	global	exact
+Use this Proxy Server for all Protocols	对所有协议使用此代理服务器	global	exact
+Proxy FTP	FTP 代理	global	exact
+Port	端口	package-manager	exact
+Authentication	身份验证	package-manager	exact
+Require Authentication	需要身份验证	global	exact
+Remember my Credentials	记住凭据	global	exact
+User Login	用户名	package-manager	exact
+Password	密码	package-manager	exact
+Confirm Password	确认密码	package-manager	exact
+Choice Firmware Repository Folder	选择固件仓库文件夹	global	exact
+Error in updater settings	更新程序设置错误	global	exact
+The given repository path is invalid	指定的仓库路径无效	global	exact
+Repository folder could not be changed while a project is open	打开工程时无法更改仓库文件夹	global	exact
+For Automatic Check, the interval set must be in the following range: [1..99].	自动检查的时间间隔必须在 [1..99] 天范围内。	global	exact
+For Automatic Check, Interval Time cannot be 0 day.	自动检查的时间间隔不能为 0 天。	global	exact
+Notification service can keep you updated with latest updates availability.	通知服务可让您及时了解最新可用更新。	global	exact
+Clear email	清除邮箱	button	exact
+Change email	更改邮箱	button	exact
+Hide notification service subscription prompt	隐藏通知服务订阅提示	global	exact
+Are you sure you want to clear the email?	确定要清除邮箱吗？	global	exact
+Confirm Clear	确认清除	global	exact
+License Agreement	许可协议	global	exact
+I have read, and I agree to the terms of this license agreement	我已阅读并同意本许可协议的条款	global	exact
+I do not accept the terms of this license agreement	我不同意本许可协议的条款	global	exact
+Click here to open the license agreement	点击此处打开许可协议	global	exact
+Please read and accept the following agreement carefully to finish the installation:	请仔细阅读并接受以下协议以完成安装：	global	exact
+STM32CubeMX ,STM32Cube MCU packages and embedded software packs are up-to-date.	STM32CubeMX、STM32Cube MCU 软件包和嵌入式软件包均为最新版本。	global	exact
+Releases Information was last refreshed less than one hour ago.	版本信息上次刷新于 1 小时内。	package-manager	exact
+Releases Information was last refreshed {0} hours ago.	版本信息上次刷新于 {0} 小时前。	package-manager	template
+Releases Information was last refreshed {0} days ago.	版本信息上次刷新于 {0} 天前。	package-manager	template
+Update Information was last refreshed less than one hour ago.	更新信息上次刷新于 1 小时内。	package-manager	exact
+Update Information was last refreshed {0} hours ago.	更新信息上次刷新于 {0} 小时前。	package-manager	template
+Update Information was last refreshed {0} days ago.	更新信息上次刷新于 {0} 天前。	package-manager	template
+Connection failure	连接失败	global	exact
+Configure network	配置网络	global	exact
+Updates are available	有可用更新	global	exact
+New packages are available	有新的软件包可用	global	exact
+Data update is available	有数据更新可用	global	exact
+Check for update	检查更新	global	exact
+Check if updates are available for STM32CubeMX & embedded software packages.	检查 STM32CubeMX 和嵌入式软件包是否有可用更新。	global	exact
+Settings for the Updater	更新程序设置	global	exact
+Checking ...	正在检查...	global	exact
+Download paused.	下载已暂停。	global	exact
+Download resumed.	下载已继续。	global	exact
+Connection Check on going ...	正在检查连接...	global	exact
+Connection Check Ok.	连接检查成功。	global	exact
+Check Server for updates on going ...	正在向服务器检查更新...	global	exact
+Check Server for Packs updates on going ...	正在向服务器检查软件包更新...	global	exact
+Checking selected Files for update...	正在检查所选文件的更新...	global	exact
+Download and Unzip selected Files	下载并解压所选文件	global	exact
+Download and Unzip selected Files OK	所选文件下载并解压完成	global	exact
+Checking package integrity	正在检查软件包完整性	global	exact
+Checking data consistency	正在检查数据一致性	global	exact
+Checking license	正在检查许可协议	global	exact
+Load selected File ...	正在加载所选文件...	global	exact
+Load selected File OK	所选文件加载完成	global	exact
+User Cancel Download	用户已取消下载	global	exact
+Proxy authentication required	需要代理身份验证	global	exact
+Please confirm package(s) deletion	请确认删除软件包	global	exact
+You are about to remove the following package(s) :	即将移除以下软件包：	global	exact
+Please note: Once package will be removed, You will not anymore be able to generate projects that were based on this package.	请注意：移除软件包后，您将无法再基于此软件包生成工程。	global	exact
+No library are selected.	未选择任何软件包。	global	exact
+No update are selected.	未选择任何更新。	global	exact
+Update Manager	更新管理器	global	exact
+New Library Manager	软件包管理器	global	exact
+Updater currently busy	更新程序当前正忙	global	exact
+Cancel Update	取消更新	button	exact
+Progress	进度	package-manager	exact
+Software	软件	package-manager	exact
+STM32Cube Packages File (*.zip, *.pack)	STM32Cube 软件包文件 (*.zip, *.pack)	global	exact
+Manage Urls for user defined embedded software packs	管理自定义嵌入式软件包网址	global	exact
+Create a new ThirdParties definition	新建第三方软件包定义	global	exact
+Remove selected ThirdParties definitions	移除所选第三方软件包定义	global	exact
+The specified URL is invalid.	指定的 URL 无效。	global	exact
+The specified Pdsc has an unsupported schema.	指定的 PDSC 架构不受支持。	global	exact
+Please perform a connection check before defining new embedded software packs.	定义新的嵌入式软件包前，请先执行连接检查。	global	exact
+No pending modifications	无待保存的修改	package-manager	exact
+Enable/Disable Labelled Packs filtering	启用 / 禁用带标签软件包筛选	global	exact
+Show/Hide unsupported packs.	显示 / 隐藏不受支持的软件包。	global	exact
+Show/Hide incompatible packs.	显示 / 隐藏不兼容的软件包。	global	exact
+Show/Hide deprecated packs.	显示 / 隐藏已弃用的软件包。	global	exact
+This pack is not supported.	此软件包不受支持。	global	exact
+Do you want to keep the temporary file, \nto resume the download where it left off?	是否保留临时文件，\n以便下次从断点继续下载？	global	exact
+Software Packs Component Selector	软件包组件选择器	global	exact
+Pack / Bundle / Component	软件包 / 套件 / 组件	table-header	exact
+Version	版本	table-header	exact
+Selection	选择	table-header	exact
+Pack Vendor	软件包厂商	global	exact
+Software Component Class	软件组件类别	global	exact
+See only favorite packs	仅显示收藏的软件包	global	exact
+See only selected components	仅显示已选组件	global	exact
+See only packs installed without errors	仅显示已正常安装的软件包	global	exact
+See only packs compatible with the current MCU	仅显示与当前 MCU 兼容的软件包	global	exact
+Select a version	选择版本	global	exact
+Not selected	未选择	list-item	exact
+Show or hide the filter panel	显示或隐藏筛选面板	global	exact
+Show or hide the dependencies panel	显示或隐藏依赖面板	global	exact
+Show or hide the details and warning panel	显示或隐藏详细信息与警告面板	global	exact
+Add selected software components to current project	将所选软件组件添加到当前工程	global	exact
+Resolve	解决	button	exact
+Unselect	取消选择	button	exact
+Try to automatic resolve dependencies	尝试自动解决依赖	global	exact
+This component has no dependency.	此组件无依赖项。	global	exact
+All conditions are solved.	所有条件均已满足。	global	exact
+No solution found	未找到解决方案	global	exact
+No software component found	未找到软件组件	global	exact
+Exposed APIs	公开的 API	global	exact
+Selected version {0}	已选版本 {0}	global	template
+Model contains {count} packs	共包含 {count} 个软件包	global	template
+
+# F103 clock tree legends. Keep signal identifiers, frequencies and units intact.
+System Clock Mux	系统时钟选择	clock-config	exact
+RTC Clock Mux	RTC 时钟选择	clock-config	exact
+PLL Source Mux	PLL 时钟源选择	clock-config	exact
+MCO source Mux	MCO 时钟源选择	clock-config	exact
+AHB Prescaler	AHB 预分频	clock-config	exact
+APB1 Prescaler	APB1 预分频	clock-config	exact
+APB2 Prescaler	APB2 预分频	clock-config	exact
+USB Prescaler	USB 预分频	clock-config	exact
+ADC Prescaler	ADC 预分频	clock-config	exact
+Enable CSS	启用 CSS	clock-config	exact
+APB1 peripheral clocks (MHz)	APB1 外设时钟 (MHz)	clock-config	exact
+APB2 peripheral clocks (MHz)	APB2 外设时钟 (MHz)	clock-config	exact
+APB1 Timer clocks (MHz)	APB1 定时器时钟 (MHz)	clock-config	exact
+APB2 timer clocks (MHz)	APB2 定时器时钟 (MHz)	clock-config	exact
+To Cortex System timer (MHz)	至内核系统定时器 (MHz)	clock-config	exact
+To FLITFCLK (MHz)	至 FLITFCLK (MHz)	clock-config	exact
+To USB (MHz)	至 USB (MHz)	clock-config	exact
+To ADC1,2	至 ADC1,2	clock-config	exact
+To RTC (KHz)	至 RTC (KHz)	clock-config	exact
+To IWDG (KHz)	至 IWDG (KHz)	clock-config	exact
+<html>HCLK to AHB bus, core,<br> memory and DMA (MHz)</html>	<html>HCLK 至 AHB 总线、内核、<br>存储器和 DMA (MHz)</html>	clock-config	html
+
+# Breadcrumbs are buttons. Only the fixed section suffix is localizable.
+Untitled - Pinout & Configuration	未命名 - 引脚与配置	button	exact
+Untitled - Clock Configuration	未命名 - 时钟配置	button	exact
+Untitled - Project Manager	未命名 - 工程管理器	button	exact
+Untitled - Tools	未命名 - 工具	button	exact
+{0} - Pinout & Configuration	{0} - 引脚与配置	button	template
+{0} - Clock Configuration	{0} - 时钟配置	button	template
+{0} - Project Manager	{0} - 工程管理器	button	template
+{0} - Tools	{0} - 工具	button	template

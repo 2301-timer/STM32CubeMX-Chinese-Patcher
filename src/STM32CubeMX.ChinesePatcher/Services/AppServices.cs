@@ -6,6 +6,8 @@ public sealed class AppServices : IDisposable
 {
     public AppServices()
     {
+        Clock = new SystemClock();
+        SettingsStore = new JsonPatcherSettingsStore(warning: message => AppLog.Write("WARN", message));
         PayloadProvider = new EmbeddedPayloadProvider();
         ProcessStateService = new ProcessStateService(new SystemProcessSource());
         StateInspector = new PatchStateInspector(PayloadProvider);
@@ -17,10 +19,14 @@ public sealed class AppServices : IDisposable
             PayloadProvider,
             ProcessStateService,
             StateInspector,
-            new SystemClock());
+            Clock);
         OperationCoordinator = new OperationCoordinator(PatchService);
         UpdateService = new GitHubUpdateService(new UpdateOptions());
     }
+
+    public SystemClock Clock { get; }
+
+    public JsonPatcherSettingsStore SettingsStore { get; }
 
     public EmbeddedPayloadProvider PayloadProvider { get; }
 

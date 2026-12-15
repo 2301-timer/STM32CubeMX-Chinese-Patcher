@@ -28,10 +28,14 @@ STM32CubeMX 中文汉化补丁（STM32CubeMX Chinese Patcher）是一款面向 W
 | --- | --- |
 | 操作系统 | Windows 10 / 11 |
 | 发布架构 | Windows x64（`win-x64`） |
-| STM32CubeMX | `6.16.0-RC4`、`6.17.0`、`6.18.0`、`6.18.0-RC3`、`6.18.1-RC2`、`6.19.0-RC3` |
+| 已验证的 STM32CubeMX | `6.16.0-RC4`、`6.17.0`、`6.18.0`、`6.18.0-RC3`、`6.18.1-RC2`、`6.19.0-RC3` |
 | CubeMX 内置 JRE | JRE 21 或更高版本 |
 
-ST 官网的 STM32CubeMX 6.19.0 在 Windows 更新包中显示为 `6.19.0-RC3`，6.18.0 显示为 `6.18.0-RC3`。补丁按检测到的完整版本号匹配上表。检测到未验证版本或不兼容 JRE 时，工具会禁用汉化并显示原因，已有汉化仍可回退。
+ST 官网的 STM32CubeMX 6.19.0 在 Windows 更新包中显示为 `6.19.0-RC3`，6.18.0 显示为 `6.18.0-RC3`。补丁按检测到的完整版本号匹配上表。
+
+- **已验证兼容**。内置 JRE 满足要求且版本在上表中，界面显示绿色提示。
+- **未验证可启用**。其他版本在满足 JRE 要求且无冲突时可以汉化。琥珀色提示表示该版本尚未经过完整回归，部分控件可能保留英文。
+- **阻止启用**。内置 JRE 低于 21 或无法确认、存在外部 `-javaagent` 启动项或载荷冲突时，工具拒绝启用。已有受管启动项仍可回退，外部启动项会保留。运行中或无法确认进程状态时，须先关闭 CubeMX 并重新检测再执行文件操作。
 
 ## 下载与校验
 
@@ -86,29 +90,36 @@ $actual -eq $expected
 
 - 当前汉化主要覆盖 Swing/AWT 界面，CubeMX 内嵌浏览器页面可能仍显示英文。
 - 检查固件包时，CubeMX 会锁定软件包管理器窗口。为避免界面卡住，补丁保留该窗口的英文标题，窗口内的按钮和提示仍会汉化。
-- CubeMX 升级后新增或变更的界面文案可能需要补充词典。
-- 为降低新版界面变化造成启动或翻译异常的风险，未验证版本默认不允许汉化。
+- CubeMX 官方升级可能重建安装目录并移除汉化。通过补丁工具成功启用后，工具会在本机 `%LOCALAPPDATA%\STM32CubeMX-Chinese-Patcher\settings.json` 记录最近一次启用的安装路径、版本和时间。升级后关闭 CubeMX，再打开工具或重新检测，同一路径的新版若丢失汉化，可点击“一键恢复”。主动回退会清除对应记录。没有历史记录时仍可正常手动汉化。
+- 新增或变更的界面文案可能需要补充词典。补丁不改写 ST 的示例数据库、开发板图片或固件包。
+- 未识别的主题或 ST 控件签名会使对应适配器停用。可在 `%USERPROFILE%\.stm32cubemx\zh-agent.log` 查看诊断记录。
 - 本项目旨在降低 STM32CubeMX 的上手门槛，仍建议同时熟悉常用英文术语和官方文档。
+
+## 汉化架构
+
+Java Agent 在 Swing 的布局和绘制阶段显示中文，保留按钮、菜单、插件标题、表头和列表模型中的原始值。主题切换时重新绑定当前 LookAndFeel 的 UI 映射。窗口打开和新增组件触发增量安装，表头与列表由渲染器处理。输入框、表格数据、引脚标识和寄存器宏默认跳过。
+
+选择器的筛选标题会继承页面作用域。复合表头保留排序和关闭图标，结果数量仅在确认是选择器的只读计数框后显示译文。时钟树中的说明标签仅接受 `clock-config` 下完整匹配的固定词条，信号名、数值和单位保留原文。
+
+内嵌的 `translations.tsv` 按 UTF-8 读取，列间使用制表符。前两列为英文和中文，后两列可选，分别指定区域或控件角色、匹配模式。支持 `exact`、`normalized`、`template` 和 `html`。作用域词条优先于全局词条。例如 `Package` 在 MCU 选择器中显示“封装”，在软件包管理器中显示“软件包”。
 
 ## 开发与验证
 
-开发环境需要 Windows 10/11 和 .NET 10 SDK。修改 Agent 源码时，还需使用 JDK 21 在仓库根目录重建内嵌 JAR 并运行 Swing 测试。
+打包需要 Windows 10/11、.NET 10 SDK、PowerShell 7.3+ 和 JDK 21。下面两条命令可独立编译并验证 Agent。编译从空目录开始，ST 签名存根仅供编译使用。
 
 ```powershell
 .\scripts\build-agent.ps1
 .\scripts\test-agent.ps1
 ```
 
-在仓库根目录运行以下命令验证补丁并打包。
+在仓库根目录运行以下命令统一验证并打包。
 
 ```powershell
-dotnet test .\STM32CubeMX.ChinesePatcher.slnx -c Debug
-dotnet build .\src\STM32CubeMX.ChinesePatcher\STM32CubeMX.ChinesePatcher.csproj -c Debug
-.\scripts\verify-integration.ps1
 .\build.ps1
+.\scripts\verify-integration.ps1 -ExecutablePath .\artifacts\publish\win-x64\STM32CubeMX-Chinese-Patcher.exe -JavaExecutable (Get-Command java).Source
 ```
 
-`build.ps1` 会运行测试、生成自包含单文件应用，并输出 EXE 的 SHA-256。发布产物位于：
+`build.ps1` 会从源码重建 Agent、运行 Java 和 .NET 测试、生成自包含单文件应用，并输出 EXE 的 SHA-256。发布产物位于：
 
 ```text
 artifacts\publish\win-x64\STM32CubeMX-Chinese-Patcher.exe
@@ -117,10 +128,10 @@ artifacts\publish\win-x64\STM32CubeMX-Chinese-Patcher.exe
 升级 CubeMX 后，可先将完整安装目录复制到项目 `artifacts`，再对隔离副本运行兼容性验证：
 
 ```powershell
-.\scripts\verify-cubemx-compatibility.ps1 -CubeMxRoot .\artifacts\6190-smoke\MX
+.\scripts\verify-cubemx-compatibility.ps1 -CubeMxRoot .\artifacts\6190-smoke\MX -ExecutablePath .\artifacts\publish\win-x64\STM32CubeMX-Chinese-Patcher.exe
 ```
 
-兼容性脚本会启动并修改指定的 CubeMX 副本。请勿将日常使用的安装目录作为 `CubeMxRoot`。
+使用未安装补丁的完整副本，避免 INI 指向真实安装。脚本会在隔离目录中启用补丁，用真实 ST 主题和厂商对象检查按钮渲染与选择行为，启动 CubeMX 后回退并比对 INI。请勿将日常使用的安装目录作为 `CubeMxRoot`。
 
 ## 发布流程
 
@@ -132,6 +143,7 @@ artifacts\publish\win-x64\STM32CubeMX-Chinese-Patcher.exe
 
 ## 项目结构
 
+- `agent` 包含 Java Agent 源码、编译期签名和 Swing 回归测试。
 - `src\STM32CubeMX.ChinesePatcher.Core`：安装检测、进程检测、状态识别和补丁事务。
 - `src\STM32CubeMX.ChinesePatcher`：WPF 界面、内置载荷、UAC 协调和日志。
 - `tests\STM32CubeMX.ChinesePatcher.Tests`：核心服务和界面逻辑测试。

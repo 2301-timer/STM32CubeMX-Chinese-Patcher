@@ -38,23 +38,29 @@ public sealed class PatchService
         CancellationToken cancellationToken = default)
     {
         ValidateInstallation(installation);
-        ValidateApplyCompatibility(installation);
         using var operationLock = InstallationOperationLock.Acquire(installation.RootPath);
         EnsureStopped(installation);
         cancellationToken.ThrowIfCancellationRequested();
         progress?.Report(new OperationProgress(10, "正在检查安装目录"));
 
+        // Keep the inspected INI as the commit baseline, including the time spent staging payloads.
+        var originalIni = File.ReadAllBytes(installation.IniPath);
         var inspection = _stateInspector.Inspect(installation);
+        var compatibility = CubeMxCompatibility.Evaluate(installation, RunningState.Stopped, inspection);
         if (inspection.State == LocalizationState.Conflict)
         {
             throw new PatchConflictException(inspection.Message);
+        }
+
+        if (!compatibility.CanApply)
+        {
+            throw new InvalidOperationException(compatibility.Message);
         }
 
         var payload = _payloadProvider.GetPayload();
         var localizationDirectory = PatcherPaths.LocalizationDirectory(installation.RootPath);
         Directory.CreateDirectory(localizationDirectory);
 
-        var originalIni = File.ReadAllBytes(installation.IniPath);
         var backupPath = PatcherPaths.BackupPath(installation.RootPath);
         progress?.Report(new OperationProgress(30, "正在准备配置备份"));
 
@@ -88,17 +94,23 @@ public sealed class PatchService
         }
 
         progress?.Report(new OperationProgress(80, "正在更新启动配置"));
-        transaction.Stage(installation.IniPath, iniBytes);
+        transaction.Stage(installation.IniPath, iniBytes, originalIni);
         transaction.Stage(
             PatcherPaths.StatePath(installation.RootPath),
             JsonSerializer.SerializeToUtf8Bytes(state, JsonOptions));
         transaction.Commit(cancellationToken);
 
         progress?.Report(new OperationProgress(100, "汉化完成"));
-        return OperationResult.Success(
-            "汉化已启用。",
-            $"版本：{installation.Version}",
-            $"备份：{backupPath}");
+        return compatibility.Level == CompatibilityLevel.UnverifiedAllowed
+            ? OperationResult.Success(
+                "汉化已启用（未验证版本，已启用安全降级保护）。",
+                $"版本：{installation.Version}（未验证可启用；已验证：{CubeMxCompatibility.SupportedVersionRange}）",
+                CubeMxCompatibility.UnverifiedAllowedMessage,
+                $"备份：{backupPath}")
+            : OperationResult.Success(
+                "汉化已启用。",
+                $"版本：{installation.Version}（已验证兼容）",
+                $"备份：{backupPath}");
     }
 
     public OperationResult Rollback(
@@ -112,6 +124,7 @@ public sealed class PatchService
         cancellationToken.ThrowIfCancellationRequested();
         progress?.Report(new OperationProgress(20, "正在检查启动配置"));
 
+        var originalIni = File.ReadAllBytes(installation.IniPath);
         var originalLines = File.ReadAllLines(installation.IniPath);
         var retainedLines = originalLines
             .Where(line => !PatchStateInspector.IsManagedAgentLine(line, installation.RootPath))
@@ -133,7 +146,7 @@ public sealed class PatchService
 
         progress?.Report(new OperationProgress(65, "正在移除汉化启动项"));
         using var transaction = new AtomicFileTransaction();
-        transaction.Stage(installation.IniPath, EncodeLines(retainedLines));
+        transaction.Stage(installation.IniPath, EncodeLines(retainedLines), originalIni);
         transaction.Stage(
             PatcherPaths.StatePath(installation.RootPath),
             JsonSerializer.SerializeToUtf8Bytes(state, JsonOptions));
@@ -170,15 +183,6 @@ public sealed class PatchService
         if (!File.Exists(installation.IniPath))
         {
             throw new FileNotFoundException("未找到 STM32CubeMX 启动配置。", installation.IniPath);
-        }
-    }
-
-    private static void ValidateApplyCompatibility(CubeMxInstallation installation)
-    {
-        var blockReason = CubeMxCompatibility.GetApplyBlockReason(installation);
-        if (blockReason is not null)
-        {
-            throw new InvalidOperationException(blockReason);
         }
     }
 
@@ -220,7 +224,7 @@ internal sealed class AtomicFileTransaction : IDisposable
     private readonly List<StagedFile> _stagedFiles = [];
     private bool _committed;
 
-    public void Stage(string targetPath, byte[] content)
+    public void Stage(string targetPath, byte[] content, byte[]? expectedOriginal = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(targetPath);
         ArgumentNullException.ThrowIfNull(content);
@@ -236,7 +240,7 @@ internal sealed class AtomicFileTransaction : IDisposable
         var directory = Path.GetDirectoryName(targetPath)
             ?? throw new InvalidOperationException($"无法确定目标目录：{targetPath}");
         Directory.CreateDirectory(directory);
-        var originalContent = File.Exists(targetPath) ? File.ReadAllBytes(targetPath) : null;
+        var originalContent = expectedOriginal ?? (File.Exists(targetPath) ? File.ReadAllBytes(targetPath) : null);
         var temporaryPath = Path.Combine(directory, $".{Path.GetFileName(targetPath)}.{Guid.NewGuid():N}.tmp");
         try
         {

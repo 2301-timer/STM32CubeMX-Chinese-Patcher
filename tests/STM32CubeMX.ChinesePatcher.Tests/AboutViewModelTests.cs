@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using STM32CubeMX.ChinesePatcher.Core.Services;
 using STM32CubeMX.ChinesePatcher.Models;
 using STM32CubeMX.ChinesePatcher.Services;
 using STM32CubeMX.ChinesePatcher.ViewModels;
@@ -25,6 +26,9 @@ public sealed class AboutViewModelTests
         Assert.AreEqual("\uE946", viewModel.StatusIcon);
         Assert.AreEqual("检查更新", viewModel.CheckButtonText);
         Assert.IsTrue(viewModel.CheckCommand.CanExecute(null));
+        Assert.AreEqual(CubeMxCompatibility.SupportedVersionRange, viewModel.ValidatedVersionsText);
+        StringAssert.Contains(viewModel.CompatibilitySummary, CubeMxCompatibility.LatestValidatedVersion);
+        StringAssert.Contains(viewModel.CompatibilitySummary, "JRE 21+");
     }
 
     [TestMethod]

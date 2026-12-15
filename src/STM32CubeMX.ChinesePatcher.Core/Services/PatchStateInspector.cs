@@ -21,6 +21,8 @@ public sealed class PatchStateInspector(IPayloadProvider payloadProvider)
             var hasUnsupportedManagedPathLine = iniLines.Any(line =>
                 TargetsManagedAgentPath(line, installation.RootPath)
                 && !IsManagedAgentLine(line, installation.RootPath));
+            var hasExternalJavaAgentLine = iniLines.Any(line =>
+                IsExternalJavaAgentLine(line, installation.RootPath));
             var agentPath = PatcherPaths.AgentPath(installation.RootPath);
             var dictionaryPath = PatcherPaths.DictionaryPath(installation.RootPath);
             var statePath = PatcherPaths.StatePath(installation.RootPath);
@@ -37,7 +39,18 @@ public sealed class PatchStateInspector(IPayloadProvider payloadProvider)
                 return new PatchInspection(
                     LocalizationState.Conflict,
                     "检测到指向汉化目录但格式不受支持的启动项。",
-                    false,
+                    hasManagedLine,
+                    false);
+            }
+
+            if (hasExternalJavaAgentLine)
+            {
+                return new PatchInspection(
+                    LocalizationState.Conflict,
+                    hasManagedLine
+                        ? "检测到非本工具管理的外部 -javaagent 启动项冲突，已禁用汉化；已有本工具汉化仍可回退。"
+                        : "检测到非本工具管理的外部 -javaagent 启动项冲突，已禁用汉化。",
+                    hasManagedLine,
                     false);
             }
 
@@ -148,19 +161,65 @@ public sealed class PatchStateInspector(IPayloadProvider payloadProvider)
             || string.Equals(value, quotedLegacyLine, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool TargetsManagedAgentPath(string line, string rootPath)
+    public static bool IsExternalJavaAgentLine(string? line, string rootPath)
     {
-        if (string.IsNullOrWhiteSpace(line)
-            || !line.StartsWith("-javaagent:", StringComparison.OrdinalIgnoreCase))
+        if (string.IsNullOrWhiteSpace(line))
         {
             return false;
         }
 
-        var value = line["-javaagent:".Length..].TrimStart();
+        var trimmed = line.Trim();
+        if (trimmed.StartsWith('#')
+            || IsManagedAgentLine(trimmed, rootPath)
+            || TargetsManagedAgentPath(trimmed, rootPath))
+        {
+            return false;
+        }
+
+        return ContainsJavaAgentOption(trimmed);
+    }
+
+    private static bool TargetsManagedAgentPath(string line, string rootPath)
+    {
+        var trimmed = line.Trim();
+        if (trimmed.Length == 0
+            || trimmed.StartsWith('#')
+            || !trimmed.StartsWith("-javaagent:", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var value = trimmed["-javaagent:".Length..].TrimStart();
         var expectedAgentPath = PatcherPaths.AgentPath(rootPath);
         var prefix = value.StartsWith('"') ? $"\"{expectedAgentPath}\"" : expectedAgentPath;
         return value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
             && (value.Length == prefix.Length || value[prefix.Length] == '=');
+    }
+
+    private static bool ContainsJavaAgentOption(string trimmedLine)
+    {
+        const string token = "-javaagent:";
+        var searchStart = 0;
+        while (searchStart < trimmedLine.Length)
+        {
+            var index = trimmedLine.IndexOf(token, searchStart, StringComparison.OrdinalIgnoreCase);
+            if (index < 0)
+            {
+                return false;
+            }
+
+            if (index == 0
+                || char.IsWhiteSpace(trimmedLine[index - 1])
+                || (trimmedLine[index - 1] == '"'
+                    && (index == 1 || char.IsWhiteSpace(trimmedLine[index - 2]))))
+            {
+                return true;
+            }
+
+            searchStart = index + token.Length;
+        }
+
+        return false;
     }
 
     private static string HashFile(string path) =>

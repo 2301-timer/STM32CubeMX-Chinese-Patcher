@@ -21,6 +21,9 @@ if (-not $publishRoot.StartsWith($projectRoot, [StringComparison]::OrdinalIgnore
     throw "发布目录超出项目范围：$publishRoot"
 }
 
+& (Join-Path $projectRoot 'scripts\build-agent.ps1')
+& (Join-Path $projectRoot 'scripts\test-agent.ps1')
+
 dotnet test $solution -c Debug --collect:'XPlat Code Coverage' --results-directory (Join-Path $projectRoot 'artifacts\TestResults')
 if ($LASTEXITCODE -ne 0) {
     throw "测试失败，退出码：$LASTEXITCODE"

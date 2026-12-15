@@ -122,6 +122,26 @@
                              Background="#DDE8EE"
                              Visibility="{Binding IsChecking, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
+                <Border Margin="0,16,0,0"
+                        Padding="16"
+                        Background="White"
+                        BorderBrush="{StaticResource LineBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6">
+                    <StackPanel>
+                        <TextBlock FontSize="13"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource InkBrush}"
+                                   Text="兼容说明" />
+                        <TextBlock Margin="0,8,0,0"
+                                   FontSize="12"
+                                   LineHeight="19"
+                                   Foreground="{StaticResource MutedBrush}"
+                                   Text="{Binding CompatibilitySummary}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
                 <Border Margin="0,18,0,0"
                         Padding="16"
                         Background="White"

@@ -10,8 +10,17 @@ using STM32CubeMX.ChinesePatcher.Core.Services;
 
 namespace STM32CubeMX.ChinesePatcher.Services;
 
+public interface IOperationCoordinator
+{
+    Task<OperationResult> ExecuteAsync(
+        PatchOperation operation,
+        CubeMxInstallation installation,
+        IProgress<OperationProgress>? progress,
+        CancellationToken cancellationToken = default);
+}
+
 [ExcludeFromCodeCoverage]
-public sealed class OperationCoordinator(PatchService patchService)
+public sealed class OperationCoordinator(PatchService patchService) : IOperationCoordinator
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly PatchService _patchService = patchService;

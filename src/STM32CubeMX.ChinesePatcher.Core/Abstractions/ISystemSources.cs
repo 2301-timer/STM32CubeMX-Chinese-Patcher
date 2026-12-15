@@ -33,3 +33,10 @@ public interface IClock
 {
     DateTimeOffset Now { get; }
 }
+
+public interface IPatcherSettingsStore
+{
+    PatcherSettings Load();
+
+    void Save(PatcherSettings settings);
+}

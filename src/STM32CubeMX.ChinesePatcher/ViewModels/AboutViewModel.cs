@@ -1,3 +1,4 @@
+using STM32CubeMX.ChinesePatcher.Core.Services;
 using STM32CubeMX.ChinesePatcher.Models;
 using STM32CubeMX.ChinesePatcher.Services;
 
@@ -35,6 +36,10 @@ public sealed class AboutViewModel : ObservableObject, IDisposable
     public AsyncRelayCommand CheckCommand { get; }
 
     public string CurrentVersionText => $"v{FormatVersion(_currentVersion)}";
+
+    public string ValidatedVersionsText => CubeMxCompatibility.SupportedVersionRange;
+
+    public string CompatibilitySummary => CubeMxCompatibility.VersionCompatibilitySummary;
 
     public UpdateCheckState CheckState
     {

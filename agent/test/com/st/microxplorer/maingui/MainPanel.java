@@ -9,8 +9,8 @@ public final class MainPanel extends JPanel {
 
     public MainPanel() {
         var tab = new JPanel();
-        tab.add(new JLabel("工程管理器"));
-        viewsTabPane.addTab("工程管理器", new JPanel());
+        tab.add(new JLabel("Project Manager"));
+        viewsTabPane.addTab("Project Manager", new JPanel());
         viewsTabPane.setTabComponentAt(0, tab);
         add(viewsTabPane);
     }

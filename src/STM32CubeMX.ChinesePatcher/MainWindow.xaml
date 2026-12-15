@@ -247,7 +247,10 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Style="{StaticResource StatusCardStyle}">
+                    <Border Grid.Column="0"
+                            Style="{StaticResource StatusCardStyle}"
+                            Background="{Binding VersionSurface}"
+                            BorderBrush="{Binding VersionAccent}">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -259,16 +262,18 @@
                                        Margin="0,9,0,0"
                                        FontSize="22"
                                        FontWeight="SemiBold"
-                                       Foreground="{StaticResource NavyBrush}"
+                                       Foreground="{Binding VersionAccent}"
                                        Text="{Binding CubeVersion}"
-                                       TextTrimming="CharacterEllipsis" />
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding CubeVersion}" />
                             <TextBlock Grid.Row="2"
                                        Margin="0,8,0,0"
                                        VerticalAlignment="Bottom"
                                        FontSize="12"
                                        Foreground="{StaticResource MutedBrush}"
                                        Text="{Binding VersionDetail}"
-                                       TextTrimming="CharacterEllipsis" />
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding VersionDetailToolTip}" />
                         </Grid>
                     </Border>
 
@@ -342,8 +347,8 @@
                 <Border Grid.Row="2"
                         Margin="0,18,0,0"
                         Padding="18"
-                        Background="#EAF5FB"
-                        BorderBrush="#A9D4E8"
+                        Background="{Binding StatusSurface}"
+                        BorderBrush="{Binding StatusBorder}"
                         BorderThickness="1"
                         CornerRadius="6">
                     <Grid>

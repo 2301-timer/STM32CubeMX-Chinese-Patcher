@@ -27,6 +27,13 @@ public enum LocalizationState
     Conflict
 }
 
+public enum CompatibilityLevel
+{
+    Verified,
+    UnverifiedAllowed,
+    Blocked
+}
+
 public enum PatchOperation
 {
     Apply,
@@ -72,6 +79,15 @@ public sealed record PatchInspection(
     bool HasManagedIniLine,
     bool PayloadMatches);
 
+public sealed record CompatibilityAssessment(
+    CompatibilityLevel Level,
+    string Message,
+    bool IsVerifiedVersion,
+    bool IsJavaSupported)
+{
+    public bool CanApply => Level != CompatibilityLevel.Blocked;
+}
+
 public sealed record PayloadBundle
 {
     public PayloadBundle(byte[] agentJar, byte[] dictionary)
@@ -116,6 +132,27 @@ public sealed record OperationResult(
 
     public static OperationResult Failure(string message, params string[] details) =>
         new(false, message, details);
+}
+
+public sealed record LastAppliedPatchRecord(
+    string RootPath,
+    string Version,
+    DateTimeOffset AppliedAt);
+
+public sealed record PatcherSettings(
+    int FormatVersion = 1,
+    LastAppliedPatchRecord? LastApplied = null)
+{
+    public static PatcherSettings Empty { get; } = new();
+}
+
+public sealed record UpgradeRecoveryAssessment(
+    bool IsRecoveryAvailable,
+    string? PreviousVersion,
+    string? CurrentVersion,
+    string Message)
+{
+    public static UpgradeRecoveryAssessment None { get; } = new(false, null, null, string.Empty);
 }
 
 public static class PatcherPaths

@@ -227,6 +227,56 @@ try {
         throw "Java Agent 预加载失败，退出码：$javaExitCode；日志：$javaError"
     }
 
+    # 直接使用副本中的 ST 控件与对象模型，确保运行时没有编译存根遮盖签名变化。
+    $probe = Join-Path $projectRoot 'agent\test\com\codex\cubemx\zh\CubeMxRuntimeTest.java'
+    $probeClasses = Join-Path $smokeRoot 'probe-classes'
+    & javac --release 21 -encoding UTF-8 -classpath $agentPath -d $probeClasses $probe
+    if ($LASTEXITCODE -ne 0) {
+        throw "ST 控件验证编译失败，退出码：$LASTEXITCODE"
+    }
+    $scales = @('1', '1.25', '1.5', '2')
+    foreach ($scale in $scales) {
+        $probeArgs = @(
+            "-Duser.home=$userHome"
+            "-Dsun.java2d.uiScale=$scale"
+            "-javaagent:$agentPath"
+            '-classpath'
+            "$probeClasses;$agentPath;$cubeMxExecutable;$(Join-Path $cubeMxRootPath 'plugins\projectmanager.jar')"
+            'com.codex.cubemx.zh.CubeMxRuntimeTest'
+        )
+        $probeLog = Join-Path $smokeRoot "st-controls-$scale.log"
+        $startInfo = [Diagnostics.ProcessStartInfo]::new()
+        $startInfo.FileName = $javaExecutable
+        $startInfo.WorkingDirectory = $cubeMxRootPath
+        $startInfo.UseShellExecute = $false
+        $startInfo.CreateNoWindow = $true
+        $startInfo.RedirectStandardOutput = $true
+        $startInfo.RedirectStandardError = $true
+        foreach ($argument in $probeArgs) {
+            [void]$startInfo.ArgumentList.Add($argument)
+        }
+        $probeProcess = [Diagnostics.Process]::Start($startInfo)
+        try {
+            $outputTask = $probeProcess.StandardOutput.ReadToEndAsync()
+            $errorTask = $probeProcess.StandardError.ReadToEndAsync()
+            if (-not $probeProcess.WaitForExit($TimeoutSeconds * 1000)) {
+                $probeProcess.Kill($true)
+                $probeProcess.WaitForExit()
+                throw "ST 控件验证超时，缩放参数 $scale。"
+            }
+            $output = $outputTask.GetAwaiter().GetResult()
+            $errors = $errorTask.GetAwaiter().GetResult()
+            [IO.File]::WriteAllText($probeLog, $output + $errors)
+            if ($probeProcess.ExitCode -ne 0 -or $output -notmatch 'ST runtime checks passed' -or
+                $errors -match 'Exception in thread') {
+                throw "ST 控件验证失败，缩放参数 $scale，日志：$probeLog"
+            }
+        }
+        finally {
+            $probeProcess.Dispose()
+        }
+    }
+
     # 预加载和 CubeMX 都会写日志，仅核对后者新增的记录。
     $preloadLines = [IO.File]::ReadAllLines($agentLog).Length
     $cubeMxStartInfo = [Diagnostics.ProcessStartInfo]::new()
@@ -254,6 +304,10 @@ try {
         throw "未检测到 STM32CubeMX 在隔离目录中加载汉化词典并安装 Agent：$agentLog"
     }
 
+    if ($startupLog -match ' WARN ') {
+        throw "CubeMX 启动期间发生 Agent 降级，详情见 $agentLog"
+    }
+
     $rollbackResult = Invoke-Worker -Operation 1
     $applied = $false
     $baselineHash = [Convert]::ToHexString(
@@ -270,6 +324,7 @@ try {
         JavaVersion = $javaVersion
         Apply = $applyResult.message
         JavaAgentExitCode = $javaExitCode
+        STControlScales = $scales -join ', '
         CubeMxExitCode = $cubeMxProcess.ExitCode
         Rollback = $rollbackResult.message
         IniRoundTripMatches = $roundTripMatches

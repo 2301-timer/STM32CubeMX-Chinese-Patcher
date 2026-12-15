@@ -1,5 +1,8 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Reflection;
+using System.Text.Json;
+using STM32CubeMX.ChinesePatcher.Core.Abstractions;
 using STM32CubeMX.ChinesePatcher.Core.Models;
 using STM32CubeMX.ChinesePatcher.Core.Services;
 using STM32CubeMX.ChinesePatcher.Services;
@@ -11,7 +14,9 @@ public sealed class MainViewModel : ObservableObject
     private readonly InstallationDetector _installationDetector;
     private readonly ProcessStateService _processStateService;
     private readonly PatchStateInspector _stateInspector;
-    private readonly OperationCoordinator _operationCoordinator;
+    private readonly IOperationCoordinator _operationCoordinator;
+    private readonly IPatcherSettingsStore _settingsStore;
+    private readonly IClock _clock;
     private CubeMxInstallation? _installation;
     private string? _manualPath;
     private long _refreshSequence;
@@ -19,6 +24,9 @@ public sealed class MainViewModel : ObservableObject
     private string _detectionSourceText = "自动检测";
     private string _cubeVersion = "--";
     private string _versionDetail = "等待检测";
+    private string _versionDetailToolTip = "等待检测";
+    private string _versionAccent = "#6B7280";
+    private string _versionSurface = "#F3F4F6";
     private string _runningValue = "--";
     private string _runningDetail = "等待检测";
     private string _runningAccent = "#6B7280";
@@ -31,6 +39,9 @@ public sealed class MainViewModel : ObservableObject
     private string _localizationIcon = "\uE783";
     private string _statusMessage = "正在读取本机 STM32CubeMX 状态";
     private string _statusAccent = "#1677A6";
+    private string _statusSurface = "#EAF5FB";
+    private string _statusBorder = "#A9D4E8";
+    private CompatibilityLevel _compatibilityLevel = CompatibilityLevel.Blocked;
     private bool _isBusy;
     private bool _isProgressVisible;
     private bool _isWaitingForCubeMxExit;
@@ -42,17 +53,22 @@ public sealed class MainViewModel : ObservableObject
         "尚未检测。",
         false,
         false);
+    private UpgradeRecoveryAssessment _upgradeRecovery = UpgradeRecoveryAssessment.None;
 
     public MainViewModel(
         InstallationDetector installationDetector,
         ProcessStateService processStateService,
         PatchStateInspector stateInspector,
-        OperationCoordinator operationCoordinator)
+        IOperationCoordinator operationCoordinator,
+        IPatcherSettingsStore? settingsStore = null,
+        IClock? clock = null)
     {
         _installationDetector = installationDetector;
         _processStateService = processStateService;
         _stateInspector = stateInspector;
         _operationCoordinator = operationCoordinator;
+        _settingsStore = settingsStore ?? NullPatcherSettingsStore.Instance;
+        _clock = clock ?? new SystemClock();
 
         RefreshCommand = new AsyncRelayCommand(RefreshAutomaticAsync, () => !IsBusy);
         ApplyCommand = new AsyncRelayCommand(
@@ -96,6 +112,24 @@ public sealed class MainViewModel : ObservableObject
     {
         get => _versionDetail;
         private set => SetProperty(ref _versionDetail, value);
+    }
+
+    public string VersionDetailToolTip
+    {
+        get => _versionDetailToolTip;
+        private set => SetProperty(ref _versionDetailToolTip, value);
+    }
+
+    public string VersionAccent
+    {
+        get => _versionAccent;
+        private set => SetProperty(ref _versionAccent, value);
+    }
+
+    public string VersionSurface
+    {
+        get => _versionSurface;
+        private set => SetProperty(ref _versionSurface, value);
     }
 
     public string RunningValue
@@ -170,6 +204,24 @@ public sealed class MainViewModel : ObservableObject
         private set => SetProperty(ref _statusAccent, value);
     }
 
+    public string StatusSurface
+    {
+        get => _statusSurface;
+        private set => SetProperty(ref _statusSurface, value);
+    }
+
+    public string StatusBorder
+    {
+        get => _statusBorder;
+        private set => SetProperty(ref _statusBorder, value);
+    }
+
+    public CompatibilityLevel CompatibilityLevel
+    {
+        get => _compatibilityLevel;
+        private set => SetProperty(ref _compatibilityLevel, value);
+    }
+
     public bool IsBusy
     {
         get => _isBusy;
@@ -208,8 +260,16 @@ public sealed class MainViewModel : ObservableObject
         private set => SetProperty(ref _progressText, value);
     }
 
+    public bool IsUpgradeRecoveryAvailable => _upgradeRecovery.IsRecoveryAvailable;
+
+    public UpgradeRecoveryAssessment UpgradeRecovery => _upgradeRecovery;
+
     public string ApplyButtonText =>
-        _inspection.State == LocalizationState.Installed ? "重新汉化" : "一键汉化";
+        _inspection.State == LocalizationState.Installed
+            ? "重新汉化"
+            : _upgradeRecovery.IsRecoveryAvailable
+                ? "一键恢复"
+                : "一键汉化";
 
     public async Task InitializeAsync() => await RefreshStatusAsync(useAutomaticDetection: true);
 
@@ -284,6 +344,8 @@ public sealed class MainViewModel : ObservableObject
         IsBusy = true;
         StatusMessage = useAutomaticDetection ? "正在自动检测安装信息" : "正在验证所选目录";
         StatusAccent = "#1677A6";
+        StatusSurface = "#EAF5FB";
+        StatusBorder = "#A9D4E8";
 
         try
         {
@@ -305,7 +367,8 @@ public sealed class MainViewModel : ObservableObject
             var installation = result.Installation!;
             var status = await Task.Run(() => (
                 Running: _processStateService.GetState(installation),
-                Inspection: _stateInspector.Inspect(installation)));
+                Inspection: _stateInspector.Inspect(installation),
+                Settings: LoadSettingsSafely()));
             if (sequence != _refreshSequence)
             {
                 return;
@@ -315,8 +378,23 @@ public sealed class MainViewModel : ObservableObject
             _runningState = status.Running;
             _isWaitingForCubeMxExit = status.Running == RunningState.Running;
             _inspection = status.Inspection;
+            _upgradeRecovery = PatchUpgradeRecovery.Evaluate(
+                installation,
+                status.Inspection,
+                status.Settings.LastApplied);
             UpdateDisplay();
-            AddLog("INFO", $"已检测到 STM32CubeMX {installation.Version}。");
+            AddLog("INFO", $"已检测到 STM32CubeMX {installation.Version}（JRE {installation.JavaVersion}）。");
+            if (_upgradeRecovery.IsRecoveryAvailable)
+            {
+                AddLog("WARN", _upgradeRecovery.Message);
+            }
+
+            if (CompatibilityLevel == CompatibilityLevel.UnverifiedAllowed)
+            {
+                AddLog(
+                    "WARN",
+                    $"当前版本 {installation.Version} 不在已验证列表（{CubeMxCompatibility.SupportedVersionRange}）内：{CubeMxCompatibility.UnverifiedAllowedMessage}");
+            }
         }
         catch (Exception exception)
         {
@@ -340,13 +418,17 @@ public sealed class MainViewModel : ObservableObject
         {
             StatusMessage = "请先选择有效的 STM32CubeMX 安装目录";
             StatusAccent = "#B42318";
+            StatusSurface = "#FFF1F0";
+            StatusBorder = "#F5B8B3";
             return;
         }
 
         IsBusy = true;
         IsProgressVisible = true;
         ProgressValue = 0;
-        ProgressText = operation == PatchOperation.Apply ? "准备汉化" : "准备回退";
+        ProgressText = operation == PatchOperation.Apply
+            ? (_upgradeRecovery.IsRecoveryAvailable ? "准备恢复汉化" : "准备汉化")
+            : "准备回退";
         var progress = new Progress<OperationProgress>(value =>
         {
             ProgressValue = value.Percentage;
@@ -359,8 +441,15 @@ public sealed class MainViewModel : ObservableObject
                 operation,
                 installation,
                 progress);
+            if (result.Succeeded)
+            {
+                await Task.Run(() => PersistOperationOutcome(operation, installation));
+            }
+
             StatusMessage = result.Message;
-            StatusAccent = result.Succeeded ? "#1C7C54" : "#B42318";
+            (StatusAccent, StatusSurface, StatusBorder) = result.Succeeded
+                ? ("#1C7C54", "#ECF8F1", "#A7DFC1")
+                : ("#B42318", "#FFF1F0", "#F5B8B3");
             AddLog(result.Succeeded ? "OK" : "ERROR", result.Message);
             foreach (var detail in result.Details)
             {
@@ -372,6 +461,8 @@ public sealed class MainViewModel : ObservableObject
             AppLog.Write("ERROR", exception.Message);
             StatusMessage = exception.Message;
             StatusAccent = "#B42318";
+            StatusSurface = "#FFF1F0";
+            StatusBorder = "#F5B8B3";
             AddLog("ERROR", exception.Message);
         }
         finally
@@ -386,13 +477,31 @@ public sealed class MainViewModel : ObservableObject
     private void UpdateDisplay()
     {
         var installation = _installation!;
-        var compatibilityError = CubeMxCompatibility.GetApplyBlockReason(installation);
+        var versionAssessment = CubeMxCompatibility.Evaluate(installation);
+        var assessment = CubeMxCompatibility.Evaluate(installation, _runningState, _inspection);
+        CompatibilityLevel = assessment.Level;
+
         PathDisplay = installation.RootPath;
         DetectionSourceText = SourceToText(installation.Source);
         CubeVersion = installation.Version;
-        VersionDetail = compatibilityError is null
-            ? $"JRE {installation.JavaVersion} · 兼容"
-            : $"JRE {installation.JavaVersion} · 未验证";
+        (VersionDetail, VersionAccent, VersionSurface, VersionDetailToolTip) = versionAssessment.Level switch
+        {
+            CompatibilityLevel.Verified => (
+                $"JRE {installation.JavaVersion} · 已验证兼容",
+                "#1C7C54",
+                "#ECF8F1",
+                $"已验证完整版本：{CubeMxCompatibility.SupportedVersionRange}（最新验证：{CubeMxCompatibility.LatestValidatedVersion}）"),
+            CompatibilityLevel.UnverifiedAllowed => (
+                $"JRE {installation.JavaVersion} · 未验证可启用",
+                "#A96000",
+                "#FFF7E6",
+                $"当前版本 {installation.Version} 不在已验证列表（{CubeMxCompatibility.SupportedVersionRange}）内，{CubeMxCompatibility.UnverifiedAllowedMessage}"),
+            _ => (
+                $"JRE {installation.JavaVersion} · 不兼容（需 JRE 21+）",
+                "#B42318",
+                "#FFF1F0",
+                versionAssessment.Message)
+        };
 
         (RunningValue, RunningDetail, RunningAccent, RunningSurface) = _runningState switch
         {
@@ -407,50 +516,58 @@ public sealed class MainViewModel : ObservableObject
             _ => "\uE783"
         };
 
-        (LocalizationValue, LocalizationAccent, LocalizationSurface) = _inspection.State switch
+        if (_upgradeRecovery.IsRecoveryAvailable)
         {
-            LocalizationState.Installed => ("已汉化", "#1C7C54", "#ECF8F1"),
-            LocalizationState.NotInstalled => ("未汉化", "#52606D", "#F2F5F7"),
-            LocalizationState.NeedsUpdate => ("需要更新", "#A96000", "#FFF7E6"),
-            LocalizationState.Damaged => ("配置异常", "#B42318", "#FFF1F0"),
-            LocalizationState.Conflict => ("文件冲突", "#B42318", "#FFF1F0"),
-            _ => ("未知", "#52606D", "#F2F5F7")
-        };
-        LocalizationDetail = _inspection.Message;
-        LocalizationIcon = _inspection.State switch
-        {
-            LocalizationState.Installed => "\uE73E",
-            LocalizationState.NotInstalled => "\uE711",
-            LocalizationState.NeedsUpdate => "\uE895",
-            _ => "\uE783"
-        };
-
-        if (_runningState == RunningState.Running)
-        {
-            StatusMessage = "STM32CubeMX 正在运行，请关闭后再操作";
-            StatusAccent = "#B42318";
-        }
-        else if (_runningState == RunningState.Unknown)
-        {
-            StatusMessage = "无法确认 STM32CubeMX 的运行状态，请确认软件已关闭后重新检测";
-            StatusAccent = "#A96000";
-        }
-        else if (_inspection.State == LocalizationState.Conflict)
-        {
-            StatusMessage = "发现来源不明的同名汉化文件，已停止覆盖";
-            StatusAccent = "#B42318";
-        }
-        else if (compatibilityError is not null)
-        {
-            StatusMessage = compatibilityError;
-            StatusAccent = "#B42318";
+            LocalizationValue = "补丁已丢失";
+            LocalizationAccent = "#A96000";
+            LocalizationSurface = "#FFF7E6";
+            LocalizationDetail = versionAssessment.IsJavaSupported
+                ? $"已从 {_upgradeRecovery.PreviousVersion} 升级到 {_upgradeRecovery.CurrentVersion}，原有汉化补丁已被清除，可一键恢复。"
+                : $"已从 {_upgradeRecovery.PreviousVersion} 升级到 {_upgradeRecovery.CurrentVersion}，原有汉化补丁已被清除，需内置 JRE 21+ 方可恢复。";
+            LocalizationIcon = "\uE895";
         }
         else
         {
-            StatusMessage = _inspection.Message;
-            StatusAccent = _inspection.State == LocalizationState.Installed ? "#1C7C54" : "#1677A6";
+            (LocalizationValue, LocalizationAccent, LocalizationSurface) = _inspection.State switch
+            {
+                LocalizationState.Installed => ("已汉化", "#1C7C54", "#ECF8F1"),
+                LocalizationState.NotInstalled => ("未汉化", "#52606D", "#F2F5F7"),
+                LocalizationState.NeedsUpdate => ("需要更新", "#A96000", "#FFF7E6"),
+                LocalizationState.Damaged => ("配置异常", "#B42318", "#FFF1F0"),
+                LocalizationState.Conflict => ("配置冲突", "#B42318", "#FFF1F0"),
+                _ => ("未知", "#52606D", "#F2F5F7")
+            };
+            LocalizationDetail = _inspection.Message;
+            LocalizationIcon = _inspection.State switch
+            {
+                LocalizationState.Installed => "\uE73E",
+                LocalizationState.NotInstalled => "\uE711",
+                LocalizationState.NeedsUpdate => "\uE895",
+                _ => "\uE783"
+            };
         }
 
+        StatusMessage = CubeMxCompatibility.FormatStatusMessage(assessment, _inspection, _upgradeRecovery);
+        (StatusAccent, StatusSurface, StatusBorder) = assessment.Level switch
+        {
+            CompatibilityLevel.Blocked when _runningState == RunningState.Unknown =>
+                ("#A96000", "#FFF7E6", "#F2CA85"),
+            CompatibilityLevel.Blocked =>
+                ("#B42318", "#FFF1F0", "#F5B8B3"),
+            CompatibilityLevel.UnverifiedAllowed =>
+                ("#A96000", "#FFF7E6", "#F2CA85"),
+            _ when _upgradeRecovery.IsRecoveryAvailable =>
+                ("#A96000", "#FFF7E6", "#F2CA85"),
+            _ => _inspection.State switch
+            {
+                LocalizationState.NeedsUpdate => ("#A96000", "#FFF7E6", "#F2CA85"),
+                LocalizationState.Damaged => ("#B42318", "#FFF1F0", "#F5B8B3"),
+                _ => ("#1C7C54", "#ECF8F1", "#A7DFC1")
+            }
+        };
+
+        OnPropertyChanged(nameof(IsUpgradeRecoveryAvailable));
+        OnPropertyChanged(nameof(UpgradeRecovery));
         OnPropertyChanged(nameof(ApplyButtonText));
         RaiseCommandStates();
     }
@@ -461,10 +578,15 @@ public sealed class MainViewModel : ObservableObject
         _runningState = RunningState.Unknown;
         _isWaitingForCubeMxExit = false;
         _inspection = new PatchInspection(LocalizationState.NotInstalled, "尚未检测。", false, false);
+        _upgradeRecovery = UpgradeRecoveryAssessment.None;
+        CompatibilityLevel = CompatibilityLevel.Blocked;
         PathDisplay = "未检测到安装目录";
         DetectionSourceText = "请手动选择";
         CubeVersion = "未检测到";
         VersionDetail = "--";
+        VersionDetailToolTip = "等待有效安装目录";
+        VersionAccent = "#6B7280";
+        VersionSurface = "#F3F4F6";
         RunningValue = "未知";
         RunningDetail = "等待有效安装目录";
         RunningAccent = "#6B7280";
@@ -477,6 +599,10 @@ public sealed class MainViewModel : ObservableObject
         LocalizationIcon = "\uE783";
         StatusMessage = reason;
         StatusAccent = "#A96000";
+        StatusSurface = "#FFF7E6";
+        StatusBorder = "#F2CA85";
+        OnPropertyChanged(nameof(IsUpgradeRecoveryAvailable));
+        OnPropertyChanged(nameof(UpgradeRecovery));
         OnPropertyChanged(nameof(ApplyButtonText));
         RaiseCommandStates();
     }
@@ -484,9 +610,7 @@ public sealed class MainViewModel : ObservableObject
     private bool CanApply() =>
         !IsBusy
         && _installation is not null
-        && _runningState == RunningState.Stopped
-        && _inspection.State != LocalizationState.Conflict
-        && CubeMxCompatibility.GetApplyBlockReason(_installation) is null;
+        && CubeMxCompatibility.Evaluate(_installation, _runningState, _inspection).CanApply;
 
     private bool CanRollback() =>
         !IsBusy
@@ -507,6 +631,59 @@ public sealed class MainViewModel : ObservableObject
         while (Logs.Count > 100)
         {
             Logs.RemoveAt(Logs.Count - 1);
+        }
+    }
+
+    private PatcherSettings LoadSettingsSafely()
+    {
+        try
+        {
+            return _settingsStore.Load();
+        }
+        catch (Exception exception) when (exception is IOException
+            or UnauthorizedAccessException
+            or JsonException)
+        {
+            AppLog.Write("WARN", $"读取持久设置失败：{exception.Message}");
+            return PatcherSettings.Empty;
+        }
+    }
+
+    private void PersistOperationOutcome(PatchOperation operation, CubeMxInstallation installation)
+    {
+        try
+        {
+            var current = LoadSettingsSafely();
+            if (operation == PatchOperation.Apply)
+            {
+                var normalizedRoot = PatchUpgradeRecovery.TryNormalizeInstallationPath(
+                    installation.RootPath,
+                    out var root)
+                    ? root
+                    : installation.RootPath;
+                var normalizedVersion = FileVersionSource.NormalizeVersion(installation.Version) ?? "未知";
+                _settingsStore.Save(current with
+                {
+                    LastApplied = new LastAppliedPatchRecord(
+                        normalizedRoot,
+                        normalizedVersion,
+                        _clock.Now)
+                });
+            }
+            else if (operation == PatchOperation.Rollback
+                && current.LastApplied is not null
+                && PatchUpgradeRecovery.IsSameInstallationPath(
+                    current.LastApplied.RootPath,
+                    installation.RootPath))
+            {
+                _settingsStore.Save(current with { LastApplied = null });
+            }
+        }
+        catch (Exception exception) when (exception is IOException
+            or UnauthorizedAccessException
+            or JsonException)
+        {
+            AppLog.Write("WARN", $"保存持久设置失败：{exception.Message}");
         }
     }
 
