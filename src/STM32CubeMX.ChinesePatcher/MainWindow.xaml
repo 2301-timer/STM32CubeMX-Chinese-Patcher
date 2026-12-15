@@ -94,11 +94,20 @@
                             HorizontalAlignment="Right"
                             Orientation="Horizontal">
                     <Button x:Name="CubeMxUpdateButton"
+                            IsEnabled="{Binding CanBrowse}"
                             Margin="0,0,8,0"
                             Style="{StaticResource HeaderMenuButtonStyle}"
-                            Content="版本检查"
                             ToolTip="核对 CubeMX、汉化包和本地更新包"
-                            Click="CubeMxUpdateButton_Click" />
+                            Click="CubeMxUpdateButton_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="版本检查" VerticalAlignment="Center" />
+                            <Border x:Name="CubeMxReleaseBadge" Width="16" Height="16" Margin="6,0,0,0" CornerRadius="8" Background="#C52924"
+                                    Visibility="{Binding ReleaseNotice.Unread, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                    ToolTip="ST 已发布新版 CubeMX" AutomationProperties.Name="有新版 CubeMX">
+                                <TextBlock Text="!" Foreground="White" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </StackPanel>
+                    </Button>
                     <Button x:Name="GuideButton"
                             Margin="0,0,8,0"
                             Style="{StaticResource HeaderMenuButtonStyle}"

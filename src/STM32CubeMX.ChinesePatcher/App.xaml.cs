@@ -45,6 +45,7 @@ public partial class App : Application
         window.Show();
         _ = CheckForUpdatesAsync(window, currentVersion, _shutdownCancellation.Token);
         await viewModel.InitializeAsync();
+        if (window.IsVisible) _ = viewModel.ReleaseNotice.CheckAsync(_shutdownCancellation.Token);
     }
 
     protected override void OnExit(ExitEventArgs e)

@@ -1,5 +1,7 @@
 # STM32CubeMX 中文汉化补丁（STM32CubeMX Chinese Patcher）
 
+> **个人 Fork 维护说明**：本分支在 `00d0eb8` 基础上增加操作互斥和 ST 官方新版提醒。下方 GitHub Release 链接指向上游，不是本分支构建。验证记录与待办见[维护备注](docs/next-iteration.md)。
+
 [![GitHub Release](https://img.shields.io/github/v/release/Ariember/STM32CubeMX-Chinese-Patcher?display_name=tag&sort=semver)](https://github.com/Ariember/STM32CubeMX-Chinese-Patcher/releases/latest)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4)
 ![.NET](https://img.shields.io/badge/.NET-10.0-512BD4)
@@ -36,6 +38,10 @@ ST 官网的 STM32CubeMX 6.19.0 在 Windows 更新包中显示为 `6.19.0-RC3`�
 ## CubeMX 本体更新包（试验功能）
 
 标题栏的「版本检查」分别核对当前、上次选择和自动检测目录的 CubeMX 构建号、JRE 与汉化状态。重复目录只显示一次。「关于 → 检查更新」仍用于汉化工具自身。
+
+启动器每次正常启动后在后台读取一次 [ST 软件中心发行索引](https://sw-center.st.com/packs/resource/utility/updaters.zip)，仅比较 Windows 版 CubeMX 的发行号。若官方版本高于所选安装，「版本检查」显示红色 `!`。打开窗口查看后，同一发行号不会在下次启动时重复提醒。检查不上传安装路径或工程信息；超时或断网不影响本地操作。新版提醒不代表汉化已适配，也不会更换下方固定的下载包。
+
+应用、迁移、回退、启动和切换目录不能同时进行。使用同一 Windows 用户配置的新版启动器窗口共用操作锁；遇到占用时请等待当前操作结束后再试。旧版启动器不参与此锁，建议先退出旧版。
 
 建议将不同版本放在同一父目录的独立子目录中，先确定位置再应用汉化，避免移动后使 Agent 绝对路径失效。「旧版本清理」检查注册表、已选版本的相邻目录，也可指定其他父目录。检测依据为主程序产品信息、启动配置、JRE 版本文件与 Java 程序、芯片数据库。只有早于当前和上次选择、且确认未运行的其他版本才可勾选。确认后会再次检查并在资源管理器中定位卸载程序或目录，不会自动删除文件。手动卸载前请核对路径并备份工程，卸载后检查 `.ioc` 关联。
 

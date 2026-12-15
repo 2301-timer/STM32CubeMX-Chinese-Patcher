@@ -25,6 +25,9 @@ public partial class CubeMxPackageWindow : Window
     {
         _viewModel = viewModel;
         InitializeComponent();
+        DataContext = viewModel.ReleaseNotice;
+        ContentRendered += (_, _) => viewModel.ReleaseNotice.SetViewing(IsVisible);
+        Closed += (_, _) => viewModel.ReleaseNotice.SetViewing(false);
         var package = CubeMxUpdatePackage.Windows619;
         PackageTitle.Text = $"ST Windows 更新包 · {package.TargetBuild} · {package.Size / 1048576d:F1} MiB";
         TransferProgress.Maximum = package.Size;

@@ -13,6 +13,13 @@ public sealed class InstallationPreference(string? filePath = null)
 
     internal string? ReadPrevious() => ReadPath(_filePath + ".previous");
 
+    internal FileStream AcquireOperation()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);
+        return new FileStream(_filePath + ".operation", FileMode.OpenOrCreate,
+            FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
+    }
+
     private static string? ReadPath(string filePath)
     {
         try
@@ -38,15 +45,19 @@ public sealed class InstallationPreference(string? filePath = null)
             Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);
             using var gate = new FileStream(_filePath + ".lock", FileMode.OpenOrCreate,
                 FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
-            if (previous is not null && !string.Equals(previous, path, StringComparison.OrdinalIgnoreCase))
+            if (previous is not null)
             {
-                if (string.Equals(Read(), previous, StringComparison.OrdinalIgnoreCase))
+                // Another window may have chosen a different installation since we opened.
+                var current = Read();
+                if (string.Equals(current, path, StringComparison.OrdinalIgnoreCase)) return true;
+                if (current is not null && Directory.Exists(current))
                 {
                     WritePath(_filePath, path, _filePath + ".previous");
                     return true;
                 }
 
-                WritePath(_filePath + ".previous", previous);
+                if (!string.Equals(previous, path, StringComparison.OrdinalIgnoreCase))
+                    WritePath(_filePath + ".previous", previous);
             }
 
             WritePath(_filePath, path);

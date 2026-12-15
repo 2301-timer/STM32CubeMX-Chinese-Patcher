@@ -458,6 +458,88 @@ public sealed class MainViewModelTests
         Assert.IsFalse(vm.IsBusy);
     }
 
+    [TestMethod]
+    [DataRow("apply")]
+    [DataRow("migrate")]
+    [DataRow("rollback")]
+    [DataRow("failure")]
+    [DataRow("switch")]
+    public async Task BusyOperationRejectsOverlappingSelectionAndOtherWindow(string mode)
+    {
+        using var a = new TempCubeMxFixture();
+        using var b = new TempCubeMxFixture();
+        AddRuntimeFiles(b);
+        if (mode == "migrate") a.EnableStandalonePatch();
+        if (mode is "rollback" or "switch") EnablePatch(a);
+        var iniB = File.ReadAllBytes(b.IniPath);
+        var settings = Path.Combine(a.RootPath, "selection.txt");
+        var preference = new InstallationPreference(settings);
+        var processes = StoppedProcessSource();
+        var vm = CreateViewModel(processes, preference: preference);
+        await vm.SelectManualPathAsync(a.RootPath);
+        var other = CreateViewModel(StoppedProcessSource(), preference: new InstallationPreference(settings));
+        await other.InitializeAsync();
+
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var resume = new ManualResetEventSlim();
+        processes.Handler = () =>
+        {
+            entered.TrySetResult();
+            if (!resume.Wait(TimeSpan.FromSeconds(8))) throw new TimeoutException();
+            return new ProcessQueryResult(mode != "failure", []);
+        };
+        var pending = mode == "switch" ? vm.SwitchVersionAsync(b.RootPath)
+            : ExecutePatchAsync(vm, mode == "rollback" ? vm.RollbackCommand : vm.ApplyCommand);
+        try
+        {
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(4));
+            Assert.IsTrue(vm.IsBusy);
+            Assert.IsFalse(vm.CanBrowse);
+            Assert.IsFalse(vm.ApplyCommand.CanExecute(null));
+            Assert.IsFalse(vm.RollbackCommand.CanExecute(null));
+            Assert.IsFalse(vm.LaunchCommand.CanExecute(null));
+            await vm.SwitchVersionAsync(b.RootPath);
+            await vm.SelectManualPathAsync(b.RootPath);
+            await vm.RefreshSelectedStatusAsync();
+            await other.SwitchVersionAsync(b.RootPath);
+            StringAssert.Contains(other.StatusMessage, "操作锁");
+            Assert.AreEqual(a.RootPath, preference.Read());
+            Assert.IsNull(preference.ReadPrevious());
+            Assert.IsTrue(vm.IsBusy);
+        }
+        finally
+        {
+            resume.Set();
+            await pending;
+        }
+        Assert.AreEqual(mode == "switch" ? b.RootPath : a.RootPath, vm.PathDisplay);
+        Assert.AreEqual(vm.PathDisplay, preference.Read());
+        if (mode == "failure") Assert.IsFalse(File.Exists(PatcherPaths.AgentPath(a.RootPath)));
+        if (mode is "migrate" or "apply") Assert.AreEqual("已汉化", vm.LocalizationValue);
+        if (mode == "rollback") Assert.AreEqual("未汉化", vm.LocalizationValue);
+        await other.SwitchVersionAsync(b.RootPath);
+        Assert.AreEqual(b.RootPath, other.PathDisplay);
+        Assert.AreEqual(a.RootPath, preference.ReadPrevious());
+        CollectionAssert.AreEqual(iniB, File.ReadAllBytes(b.IniPath));
+    }
+
+    [TestMethod]
+    public async Task StaleWindowPreservesMostRecentSelectionAsPrevious()
+    {
+        using var a = new TempCubeMxFixture();
+        using var b = new TempCubeMxFixture();
+        using var c = new TempCubeMxFixture();
+        var preference = new InstallationPreference(Path.Combine(a.RootPath, "settings.txt"));
+        var first = CreateViewModel(StoppedProcessSource(), preference: preference);
+        var second = CreateViewModel(StoppedProcessSource(), preference: preference);
+        await first.SelectManualPathAsync(a.RootPath);
+        await second.InitializeAsync();
+        await first.SelectManualPathAsync(b.RootPath);
+        await second.SelectManualPathAsync(c.RootPath);
+        Assert.AreEqual(c.RootPath, preference.Read());
+        Assert.AreEqual(b.RootPath, preference.ReadPrevious());
+    }
+
     private static void AddRuntimeFiles(TempCubeMxFixture install)
     {
         var bin = Directory.CreateDirectory(Path.Combine(install.RootPath, "jre", "bin"));

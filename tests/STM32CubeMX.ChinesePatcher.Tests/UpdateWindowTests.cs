@@ -15,8 +15,12 @@ namespace STM32CubeMX.ChinesePatcher.Tests;
 public sealed class UpdateWindowTests
 {
     [TestMethod]
-    public void Constructors_LoadBindingsWithoutErrors()
+    public async Task Constructors_LoadBindingsWithoutErrors()
     {
+        using var fixture = new TempCubeMxFixture();
+        var notice = new CubeMxReleaseNotice(fixture.RootPath);
+        notice.SetInstalled("6.18.0-RC3");
+        await notice.CheckAsync(default, _ => Task.FromResult(new Version(6, 19, 0)));
         Exception? threadException = null;
         var thread = new Thread(() =>
         {
@@ -42,7 +46,7 @@ public sealed class UpdateWindowTests
                 aboutWindow.Close();
 
                 var mainWindow = new MainWindow(
-                    CreateMainViewModel(),
+                    CreateMainViewModel(notice),
                     new FakeUpdateService(),
                     new Version(1, 2, 3));
                 mainWindow.Show();
@@ -57,17 +61,20 @@ public sealed class UpdateWindowTests
                 Assert.AreEqual("检查更新", ((MenuItem)aboutButton.ContextMenu.Items[1]).Header);
 
                 var cubeMxUpdateButton = (Button)mainWindow.FindName("CubeMxUpdateButton");
+                var badge = (Border)mainWindow.FindName("CubeMxReleaseBadge");
+                Assert.IsTrue(badge.IsVisible);
                 var packageWindowOpened = false;
-                mainWindow.Dispatcher.BeginInvoke(() =>
+                mainWindow.Dispatcher.InvokeAsync(() =>
                 {
                     var packageWindow = mainWindow.OwnedWindows.OfType<CubeMxPackageWindow>().SingleOrDefault();
                     packageWindowOpened = packageWindow is { IsVisible: true, Title: "版本检查" }
                         && packageWindow.FindName("DownloadButton") is Button { Visibility: Visibility.Visible, Content: "下载并保留 ZIP" or "定位已下载 ZIP" }
                         && packageWindow.FindName("TestButton") is Button { Content: "测试下载（不保留）" };
                     packageWindow?.Close();
-                });
+                }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
                 cubeMxUpdateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Assert.IsTrue(packageWindowOpened);
+                Assert.AreEqual(Visibility.Collapsed, badge.Visibility);
 
                 var guideButton = (Button)mainWindow.FindName("GuideButton");
                 guideButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -116,7 +123,7 @@ public sealed class UpdateWindowTests
         Assert.IsNull(threadException, threadException?.ToString());
     }
 
-    private static MainViewModel CreateMainViewModel()
+    private static MainViewModel CreateMainViewModel(CubeMxReleaseNotice notice)
     {
         var payloadProvider = new FakePayloadProvider();
         var processStateService = new ProcessStateService(
@@ -135,7 +142,7 @@ public sealed class UpdateWindowTests
                 []),
             processStateService,
             stateInspector,
-            new OperationCoordinator(patchService));
+            new OperationCoordinator(patchService)) { ReleaseNotice = notice };
     }
 
     private static UpdateRelease CreateRelease()
