@@ -10,7 +10,7 @@ namespace STM32CubeMX.ChinesePatcher.Tests;
 public sealed class StReleaseIndexTests
 {
     internal static Task<UpstreamCompatibility> Supported(CancellationToken _) =>
-        Task.FromResult(UpstreamCompatibility.Parse("v1.2.0", "| 已验证的 STM32CubeMX | `6.19.0-RC3`、`6.20.0-RC1` |"));
+        Task.FromResult(UpstreamCompatibility.Parse("v1.2.0", "| 已验证的 STM32CubeMX | `6.19.0-RC3`、`6.20.0` |"));
 
     [TestMethod]
     public void StableTagMustComeFromOriginalRepository()
@@ -55,11 +55,30 @@ public sealed class StReleaseIndexTests
         notice.SetInstalled("6.19.0-RC3");
         static Task<Version> Latest(CancellationToken _) => Task.FromResult(new Version(6, 20, 0));
         await notice.CheckAsync(default, Latest, _ => Task.FromResult(UpstreamCompatibility.Parse("v1.1.0",
-            "| 已验证的 STM32CubeMX | `6.19.0-RC3` |")));
+            "| 已验证的 STM32CubeMX | `6.19.0-RC3`、`6.20.0-RC1` |")));
         Assert.IsFalse(notice.Unread);
+        StringAssert.Contains(notice.CompatibilityStatus, "未确认构建 6.20.0");
         await notice.CheckAsync(default, Latest, Supported);
         Assert.IsTrue(notice.Unread);
         Assert.IsFalse(notice.CanRecommendPackage);
+        StringAssert.Contains(notice.CompatibilityStatus, "本地补丁尚未验证");
+    }
+
+    [TestMethod]
+    [DataRow("  > 6.19.0-rc2 ", true)]
+    [DataRow("6.19.0-RC3", false)]
+    [DataRow("6.19.0-RC10", false)]
+    [DataRow("6.19.0", false)]
+    [DataRow("6.19.0-beta", false)]
+    public async Task KnownWindowsPackageComparesCompleteBuilds(string installed, bool badge)
+    {
+        using var fixture = new TempCubeMxFixture();
+        var notice = new CubeMxReleaseNotice(fixture.RootPath);
+        notice.SetInstalled(installed);
+        await notice.CheckAsync(default, _ => Task.FromResult(new Version(6, 19, 0)), Supported);
+        Assert.AreEqual(badge, notice.Unread);
+        Assert.AreEqual("6.19.0", notice.OfficialStatus);
+        StringAssert.Contains(notice.CompatibilityStatus, "6.19.0-RC3");
     }
 
     private static Version Parse(string xml)
@@ -118,7 +137,7 @@ public sealed class StReleaseIndexTests
         Assert.IsFalse(reopened.Unread);
         await reopened.CheckAsync(default, _ => Task.FromResult(new Version(6, 20, 0)), Supported);
         Assert.IsTrue(reopened.Unread);
-        StringAssert.Contains(reopened.Summary, "6.20.0");
+        StringAssert.Contains(reopened.OfficialStatus, "6.20.0");
         StringAssert.Contains(reopened.Summary, "固定版本");
     }
 
@@ -165,6 +184,8 @@ public sealed class StReleaseIndexTests
         notice.SetInstalled("6.18.0-RC3");
         await notice.CheckAsync(default, _ => throw new IOException("offline"), Supported);
         Assert.IsFalse(notice.Unread);
-        StringAssert.Contains(notice.Summary, "无法获取");
+        StringAssert.Contains(notice.OfficialStatus, "无法获取");
+        StringAssert.Contains(notice.CompatibilityStatus, "v1.2.0");
+        StringAssert.Contains(notice.Summary, "暂不推荐更新");
     }
 }

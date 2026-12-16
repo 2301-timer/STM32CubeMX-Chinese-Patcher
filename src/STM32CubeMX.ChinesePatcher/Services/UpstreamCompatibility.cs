@@ -58,10 +58,11 @@ internal sealed record UpstreamCompatibility(string Tag, IReadOnlySet<string> Bu
         return new(tag, builds ?? throw new InvalidDataException("未找到上游已验证版本表。"));
     }
 
-    internal bool Supports(Version release)
+    internal static string TargetBuildFor(Version release)
     {
+        // The ST index exposes an edition number, not the executable build inside the ZIP.
         var pinned = CubeMxUpdatePackage.Windows619.TargetBuild;
-        if (release.ToString() == pinned.Split('-')[0]) return Builds.Contains(pinned);
-        return Builds.Any(build => build.Split('-')[0] == release.ToString());
+        return CubeMxBuild.TryParse(pinned, out var known) && release == known.Release
+            ? pinned : release.ToString();
     }
 }

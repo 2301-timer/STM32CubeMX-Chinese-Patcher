@@ -8,7 +8,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>STM32CubeMX-Chinese-Patcher</AssemblyName>
     <RootNamespace>STM32CubeMX.ChinesePatcher</RootNamespace>
-    <Version>1.1.0-fork.1</Version>
+    <Version>1.1.0-fork.4</Version>
     <Product>STM32CubeMX 汉化工具</Product>
     <Description>STM32CubeMX 中文界面补丁管理工具</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>

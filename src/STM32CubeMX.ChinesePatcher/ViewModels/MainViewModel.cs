@@ -22,6 +22,9 @@ public sealed class MainViewModel : ObservableObject
     private readonly Action<ProcessStartInfo> _startProcess;
     private readonly InstallationPreference? _installationPreference;
     private int _operationActive;
+    private bool _maintenanceSelection;
+    private string? _maintenanceBaseline;
+    private string? _managedFailure;
     private string _pathDisplay = "正在自动检测...";
     private string _detectionSourceText = "自动检测";
     private string _cubeVersion = "--";
@@ -76,7 +79,7 @@ public sealed class MainViewModel : ObservableObject
 
         _startProcess = startProcess ?? StartProcess;
         _installationPreference = installationPreference;
-        RefreshCommand = new AsyncRelayCommand(() => RunExclusiveAsync(RefreshDirectoryAsync), () => !IsBusy);
+        RefreshCommand = new AsyncRelayCommand(() => RunExclusiveAsync(() => RefreshDirectoryAsync(), shared: true), () => !IsBusy);
         LaunchCommand = new AsyncRelayCommand(LaunchAsync, CanLaunch);
         ApplyCommand = new AsyncRelayCommand(
             () => RunExclusiveAsync(() => PerformAsync(PatchOperation.Apply), shared: true),
@@ -311,11 +314,160 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    public Task InitializeAsync() => RunExclusiveAsync(() => RefreshStatusAsync(
-        _installationPreference?.Read(), fallBackToAutomatic: true));
+    public Task InitializeAsync() => RunExclusiveAsync(() => RefreshDirectoryAsync(initial: true), shared: true);
 
-    public Task SelectManualPathAsync(string path) => RunExclusiveAsync(
-        () => RefreshStatusAsync(path, rememberSelection: true), shared: true);
+    public Task SelectManualPathAsync(string path) => RunExclusiveAsync(async () =>
+    {
+        try
+        {
+            if (_installationPreference?.ReadQueue() is not null)
+                await OpenMaintenanceCoreAsync(path);
+            else
+                await RefreshStatusAsync(path, rememberSelection: true);
+        }
+        catch (Exception ex) when (IsQueueError(ex)) { ShowSwitchError(ex.Message); }
+    }, shared: true);
+
+    internal Task OpenMaintenanceAsync(string path) => RunExclusiveAsync(() => OpenMaintenanceCoreAsync(path), shared: true);
+
+    private async Task OpenMaintenanceCoreAsync(string path)
+    {
+        if (!_maintenanceSelection) _maintenanceBaseline = _installation?.RootPath;
+        _maintenanceSelection = true;
+        await RefreshStatusAsync(path);
+        if (_installation is not null) AddLog("INFO", "正在维护候选目录，当前版本与保护版本记录不变。");
+    }
+
+    internal Task<VersionProbe> ProbeVersionAsync(string path) => Task.Run(() => ProbeVersion(path));
+
+    private VersionProbe ProbeVersion(string path) => VersionProbe.Read(path, _installationDetector, _stateInspector, _processStateService);
+
+    internal Task PromoteVersionAsync(string path, string expectedVersion) => RunExclusiveAsync(async () =>
+    {
+        try
+        {
+            var preference = _installationPreference;
+            if (preference is null) { ShowSwitchError("未配置版本队列存储。"); return; }
+            var queue = preference.ReadQueue();
+            var current = queue?.Current ?? (_maintenanceSelection ? _maintenanceBaseline : _installation?.RootPath) ?? preference.Read();
+            if (current is null && _maintenanceSelection)
+                current = (await Task.Run(_installationDetector.Detect)).Installation?.RootPath;
+            var normalized = await ProbeVersionAsync(path);
+            if (!normalized.CanUse || normalized.Installation is not { } target ||
+                !string.Equals(target.Version, expectedVersion, StringComparison.OrdinalIgnoreCase))
+            {
+                ShowSwitchError(normalized.Failure ?? "目标构建、汉化或运行状态未通过复检；版本队列不变。");
+                return;
+            }
+
+            var original = current is not null ? await ProbeVersionAsync(current) : null;
+            if (original?.Running == RunningState.Running || original is { Running: RunningState.Unknown, Failure: null })
+            {
+                ShowSwitchError("当前版本正在运行或运行状态不明，请确认关闭后再启用候选版本。");
+                return;
+            }
+            var currentUsable = original?.CanUse == true;
+            var protectionUsable = queue?.Protected is { } protection && (await ProbeVersionAsync(protection)).CanUse;
+            var next = queue is not null ? queue.Promote(target.RootPath, currentUsable, protectionUsable)
+                : VersionQueue.Change(target.RootPath, currentUsable ? current : null, [current, preference.ReadPrevious()]);
+            preference.SaveQueue(next);
+            _maintenanceSelection = false;
+            await RefreshStatusAsync(target.RootPath);
+            AddLog("OK", $"已启用 STM32CubeMX {target.Version}，版本队列已保存。");
+        }
+        catch (Exception ex) when (IsQueueError(ex)) { ShowSwitchError(ex.Message); }
+    }, shared: true);
+
+    internal Task SetProtectedVersionAsync(string path, string expectedVersion) => RunExclusiveAsync(async () =>
+    {
+        try
+        {
+            var preference = _installationPreference;
+            var queue = preference?.ReadQueue();
+            var current = queue?.Current ?? (_maintenanceSelection ? _maintenanceBaseline : _installation?.RootPath) ?? preference?.Read();
+            if (preference is null || current is null || VersionQueue.Same(current, path))
+            {
+                ShowSwitchError("请选用与当前版本不同的安装目录作为保护版本。");
+                return;
+            }
+
+            var candidate = await ProbeVersionAsync(path);
+            if (!candidate.CanUse || candidate.Installation is not { } target ||
+                !string.Equals(target.Version, expectedVersion, StringComparison.OrdinalIgnoreCase))
+            {
+                ShowSwitchError(candidate.Failure ?? "候选未通过复检，保护版本不变。");
+                return;
+            }
+
+            var fallbackPool = preference.ReadPrevious() is { } previous ? new[] { previous } : [];
+            preference.SaveQueue(VersionQueue.Change(current, target.RootPath, [queue?.Protected, .. queue?.Pool ?? fallbackPool]));
+            ReportVersionChange($"已将 {target.Version} 设为保护版本；当前版本不变。");
+        }
+        catch (Exception ex) when (IsQueueError(ex)) { ShowSwitchError(ex.Message); }
+    }, shared: true);
+
+    internal Task UseProtectedVersionAsync(string expectedPath) => RunExclusiveAsync(async () =>
+    {
+        try
+        {
+            var preference = _installationPreference;
+            var queue = preference?.ReadQueue();
+            if (queue?.Protected is not { } path || !VersionQueue.Same(path, expectedPath))
+            {
+                ShowSwitchError("保护版本已变化，请重新检查。");
+                return;
+            }
+
+            var current = await ProbeVersionAsync(queue.Current);
+            if (current.Running == RunningState.Running || current is { Running: RunningState.Unknown, Failure: null })
+            {
+                ShowSwitchError("当前版本正在运行或运行状态不明，请确认关闭后再切换。");
+                return;
+            }
+            if (current.Failure is { } reason)
+            {
+                if (!await TryRecoverVersionAsync(queue, reason))
+                    ShowSwitchError("保护版本未通过复检，版本队列不变。");
+                return;
+            }
+
+            var protection = await ProbeVersionAsync(path);
+            if (!protection.CanUse || protection.Installation is not { } next)
+            {
+                ShowSwitchError("保护版本未通过复检，版本队列不变。");
+                return;
+            }
+
+            preference!.SaveQueue(queue.Promote(next.RootPath, current.CanUse, protectionUsable: false));
+            _maintenanceSelection = false;
+            await RefreshStatusAsync(next.RootPath);
+            ReportVersionChange(current.CanUse
+                ? $"已切换到 {next.Version}，原当前版本已进入保护位。"
+                : $"已切换到 {next.Version}，原当前版本未通过保护复检，已移入版本池。");
+        }
+        catch (Exception ex) when (IsQueueError(ex)) { ShowSwitchError(ex.Message); }
+    }, shared: true);
+
+    private void ReportVersionChange(string message)
+    {
+        StatusMessage = message;
+        (StatusAccent, StatusSurface, StatusBorder) = ("#1C7C54", "#ECF8F1", "#A7DFC1");
+        AddLog("OK", message);
+    }
+
+    private async Task<bool> TryRecoverVersionAsync(VersionQueue queue, string reason)
+    {
+        if (queue.Protected is not { } path || !((await ProbeVersionAsync(path)).CanUse)) return false;
+        _installationPreference!.SaveQueue(queue.Recover());
+        _maintenanceSelection = false;
+        await RefreshStatusAsync(path);
+        StatusMessage = $"已切回保护版本 {_installation?.Version}，未启动 CubeMX。原因：{reason}";
+        AddLog("WARN", StatusMessage);
+        return true;
+    }
+
+    private static bool IsQueueError(Exception exception) =>
+        exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException;
 
     internal Task SwitchVersionAsync(string path, string? expectedVersion = null) =>
         RunExclusiveAsync(() => RefreshStatusAsync(path, rememberSelection: true, checkedSwitch: true,
@@ -323,18 +475,46 @@ public sealed class MainViewModel : ObservableObject
 
     internal Task<CubeMxUpdateCheck> CheckVersionsAsync()
     {
-        var selectedPath = _installation?.RootPath;
-        return Task.Run(() => CubeMxUpdateCheck.Inspect(_installationDetector, _stateInspector, selectedPath,
-            _installationPreference?.ReadPrevious()));
+        var displayed = _maintenanceSelection ? _maintenanceBaseline : _installation?.RootPath;
+        var candidate = _maintenanceSelection ? _installation?.RootPath : null;
+        return Task.Run(() =>
+        {
+            var queue = _installationPreference?.ReadQueue();
+            var current = queue?.Current ?? displayed ?? _installationPreference?.Read()
+                ?? _installationDetector.Detect().Installation?.RootPath;
+            var protection = queue?.Protected;
+            var pool = queue?.Pool ?? (_installationPreference?.ReadPrevious() is { } previous ? [previous] : []);
+            var currentProbe = current is null ? null : ProbeVersion(current);
+            var check = CubeMxUpdateCheck.Inspect(_installationDetector, _stateInspector, current, protection);
+            return check with {
+                CurrentPath = current, ProtectedPath = protection,
+                CurrentFailure = current is null ? "未检测到当前安装。" : currentProbe?.Failure,
+                CurrentRunning = currentProbe?.Running ?? RunningState.Unknown,
+                ProtectionUsable = protection is not null && ProbeVersion(protection).CanUse,
+                PoolPaths = candidate is null ? pool : [.. pool, candidate]
+            };
+        });
     }
 
-    public Task RefreshSelectedStatusAsync() => RefreshRunningStateAsync(refreshLocalization: true);
+    public Task RefreshSelectedStatusAsync() => _installationPreference is null || _maintenanceSelection || _installation is null
+        ? RefreshRunningStateAsync(refreshLocalization: true)
+        : RunExclusiveAsync(async () =>
+        {
+            try
+            {
+                var queue = _installationPreference.ReadQueue();
+                if (queue is null) await RefreshRunningCoreAsync(refreshLocalization: true);
+                else await RefreshQueueAsync(queue);
+            }
+            catch (Exception ex) when (IsQueueError(ex)) { ShowSwitchError(ex.Message); }
+        }, shared: true);
 
     internal async Task<IReadOnlyList<InventoryItem>> ScanVersionsAsync(string? extraParent)
     {
         var check = await CheckVersionsAsync();
         return await Task.Run(() => CubeMxInventory.Scan(_installationDetector, _processStateService, check,
-            _installationPreference?.Read(), _installationPreference?.ReadPrevious(), extraParent));
+            check.CurrentPath, check.ProtectedPath, extraParent)
+            .Where(row => !VersionQueue.Same(row.PathText, check.CurrentPath) && !VersionQueue.Same(row.PathText, check.ProtectedPath)).ToArray());
     }
 
     public Task RefreshRunningStateAsync(bool refreshLocalization = false) => _installation is null
@@ -400,6 +580,10 @@ public sealed class MainViewModel : ObservableObject
             var detection = await Task.Run(() => _installationDetector.DetectManualPath(installation.RootPath));
             if (detection.Installation is not { } detected)
             {
+                if (!_maintenanceSelection && _installationPreference?.ReadQueue() is { } queue
+                    && VersionQueue.Same(queue.Current, installation.RootPath)
+                    && (await ProbeVersionAsync(queue.Current)).Failure is { } failure
+                    && await TryRecoverVersionAsync(queue, failure)) return;
                 SetNotDetected("所选安装目录已不可用，请重新检测后再启动。");
                 AddLog("WARN", StatusMessage);
                 return;
@@ -415,6 +599,14 @@ public sealed class MainViewModel : ObservableObject
             _runningState = status.Running;
             _isWaitingForCubeMxExit = _runningState == RunningState.Running;
             UpdateDisplay();
+            if (!_maintenanceSelection && _installationPreference?.ReadQueue() is { } activeQueue
+                && VersionQueue.Same(activeQueue.Current, current.RootPath) && _runningState != RunningState.Running
+                && (await ProbeVersionAsync(current.RootPath)).Failure is { } unavailable)
+            {
+                if (await TryRecoverVersionAsync(activeQueue, unavailable)) return;
+                ShowSwitchError(unavailable);
+                return;
+            }
             if (!IsLaunchReady())
             {
                 AddLog("WARN", $"已取消启动：{StatusMessage}");
@@ -451,6 +643,15 @@ public sealed class MainViewModel : ObservableObject
         catch (Exception exception)
         {
             AppLog.Write("ERROR", exception.Message);
+            if (!launchRequested && !_maintenanceSelection && exception is System.ComponentModel.Win32Exception { NativeErrorCode: 2 or 3 or 193 })
+            {
+                try
+                {
+                    if (_installationPreference?.ReadQueue() is { } queue && VersionQueue.Same(queue.Current, installation.RootPath)
+                        && await TryRecoverVersionAsync(queue, "系统确认当前启动程序不可用")) return;
+                }
+                catch (Exception ex) when (IsQueueError(ex)) { AddLog("WARN", ex.Message); }
+            }
             _runningState = RunningState.Unknown;
             _isWaitingForCubeMxExit = launchRequested;
             UpdateDisplay();
@@ -468,9 +669,38 @@ public sealed class MainViewModel : ObservableObject
             ?? throw new InvalidOperationException("系统未返回 CubeMX 进程");
     }
 
-    private Task RefreshDirectoryAsync() => _installation is { } selected
-        ? RefreshStatusAsync(selected.RootPath, selected.Source)
-        : RefreshStatusAsync();
+    private async Task RefreshDirectoryAsync(bool initial = false)
+    {
+        try
+        {
+            if (_installationPreference?.ReadQueue() is { } queue)
+                await RefreshQueueAsync(queue);
+            else if (initial)
+                await RefreshStatusAsync(_installationPreference?.Read(), fallBackToAutomatic: true);
+            else if (_maintenanceSelection)
+            {
+                _maintenanceSelection = false;
+                await RefreshStatusAsync(_installationPreference?.Read(), fallBackToAutomatic: true);
+            }
+            else
+                await RefreshStatusAsync(_installation?.RootPath, _installation?.Source ?? DetectionSource.Manual);
+        }
+        catch (Exception ex) when (IsQueueError(ex)) { SetNotDetected($"无法读取或保存版本队列：{ex.Message}"); }
+    }
+
+    private async Task RefreshQueueAsync(VersionQueue queue)
+    {
+        var state = await ProbeVersionAsync(queue.Current);
+        if (state.Failure is { } reason && state.Running != RunningState.Running
+            && await TryRecoverVersionAsync(queue, reason)) return;
+
+        _maintenanceSelection = false;
+        await RefreshStatusAsync(queue.Current);
+        if (state.Failure is not { } failure) return;
+        _managedFailure = failure;
+        StatusMessage = $"当前版本不可用：{failure}。未找到可切回的保护版本。";
+        (StatusAccent, StatusSurface, StatusBorder) = ("#B42318", "#FFF1F0", "#F5B8B3");
+    }
 
     private async Task RefreshStatusAsync(
         string? rootPath = null,
@@ -548,6 +778,7 @@ public sealed class MainViewModel : ObservableObject
                 return;
             }
 
+            _managedFailure = null;
             _installation = installation;
             _runningState = status.Running;
             _isWaitingForCubeMxExit = status.Running == RunningState.Running;
@@ -661,9 +892,9 @@ public sealed class MainViewModel : ObservableObject
         CompatibilityLevel = assessment.Level;
 
         PathDisplay = installation.RootPath;
-        DetectionSourceText = SourceToText(installation.Source);
+        DetectionSourceText = _maintenanceSelection ? "候选维护 · 未切换" : SourceToText(installation.Source);
         CubeVersion = installation.Version;
-        ReleaseNotice.SetInstalled(installation.Version);
+        if (!_maintenanceSelection) ReleaseNotice.SetInstalled(installation.Version);
         (VersionDetail, VersionAccent, VersionSurface, VersionDetailToolTip) = versionAssessment.Level switch
         {
             CompatibilityLevel.Verified => (
@@ -757,7 +988,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void SetNotDetected(string reason)
     {
-        ReleaseNotice.SetInstalled(null);
+        if (!_maintenanceSelection) ReleaseNotice.SetInstalled(null);
         _installation = null;
         _runningState = RunningState.Unknown;
         _isWaitingForCubeMxExit = false;
@@ -806,6 +1037,7 @@ public sealed class MainViewModel : ObservableObject
 
     private bool IsLaunchReady() =>
         _installation is not null
+        && _managedFailure is null
         && _runningState == RunningState.Stopped
         && _inspection.State == LocalizationState.Installed
         && CubeMxCompatibility.Evaluate(_installation).Level == CompatibilityLevel.Verified;

@@ -54,6 +54,7 @@ public sealed class UpdateAssistantTests
 
         Assert.AreEqual(automatic.RootPath, viewModel.PathDisplay);
         Assert.AreEqual("自动 · 环境变量", viewModel.DetectionSourceText);
+        Assert.AreEqual(automatic.RootPath, (await viewModel.CheckVersionsAsync()).CurrentPath);
     }
 
     [TestMethod]
@@ -296,12 +297,13 @@ public sealed class UpdateAssistantTests
         await reopened.InitializeAsync();
         var check = await reopened.CheckVersionsAsync();
         Assert.AreEqual(second.RootPath, check.Selected?.Installation.RootPath);
-        Assert.AreEqual(first.RootPath, check.Previous?.Installation.RootPath);
-        Assert.IsNull(check.Automatic);
+        Assert.IsNull(check.ProtectedPath);
+        CollectionAssert.Contains(check.PoolPaths, first.RootPath);
+        Assert.AreEqual(first.RootPath, check.Automatic?.Installation.RootPath);
         await reopened.SwitchVersionAsync(first.RootPath, "6.18.0-RC3");
         Assert.AreEqual("已汉化", reopened.LocalizationValue);
         await reopened.SwitchVersionAsync(first.RootPath);
-        Assert.AreEqual(second.RootPath, (await reopened.CheckVersionsAsync()).Previous?.Installation.RootPath);
+        CollectionAssert.Contains((await reopened.CheckVersionsAsync()).PoolPaths, second.RootPath);
         await reopened.SwitchVersionAsync(second.RootPath);
         Assert.AreEqual(first.RootPath, new InstallationPreference(settings).ReadPrevious());
         CollectionAssert.AreEqual(ini1, File.ReadAllBytes(first.IniPath));
@@ -415,6 +417,170 @@ public sealed class UpdateAssistantTests
         await second.SelectManualPathAsync(c.RootPath);
         Assert.AreEqual(c.RootPath, preference.Read());
         Assert.AreEqual(b.RootPath, preference.ReadPrevious());
+    }
+
+    [TestMethod]
+    public async Task CandidateMaintenanceDoesNotRotateAndActivationPersistsAllThreeSlots()
+    {
+        using var a = new TempCubeMxFixture();
+        using var b = new TempCubeMxFixture();
+        using var c = new TempCubeMxFixture();
+        foreach (var install in new[] { a, b, c }) { AddRuntimeFiles(install); EnablePatch(install); }
+        var preference = new InstallationPreference(Path.Combine(a.RootPath, "queue-test.txt"));
+        var vm = CreateViewModel(StoppedProcessSource(), preference: preference);
+        await vm.SelectManualPathAsync(a.RootPath);
+        await vm.OpenMaintenanceAsync(b.RootPath);
+        Assert.AreEqual(a.RootPath, (await vm.CheckVersionsAsync()).CurrentPath);
+        Assert.IsNull(preference.ReadQueue());
+
+        await vm.PromoteVersionAsync(b.RootPath, "6.19.0-RC3");
+        Assert.IsNull(preference.ReadQueue());
+        await vm.PromoteVersionAsync(b.RootPath, "6.18.0-RC3");
+        Assert.AreEqual(a.RootPath, preference.ReadQueue()!.Protected);
+
+        var iniBefore = File.ReadAllBytes(c.IniPath);
+        await vm.PromoteVersionAsync(c.RootPath, "6.18.0-RC3");
+        var reopened = CreateViewModel(StoppedProcessSource(), preference: preference);
+        await reopened.InitializeAsync();
+        var check = await reopened.CheckVersionsAsync();
+        Assert.AreEqual(c.RootPath, check.CurrentPath);
+        Assert.AreEqual(b.RootPath, check.ProtectedPath);
+        CollectionAssert.AreEqual(new[] { a.RootPath }, check.PoolPaths);
+        CollectionAssert.AreEqual(iniBefore, File.ReadAllBytes(c.IniPath));
+    }
+
+    [TestMethod]
+    [DataRow("missing-current", true)]
+    [DataRow("missing-protection", false)]
+    [DataRow("outdated-patch", false)]
+    [DataRow("rollback-patch", false)]
+    [DataRow("foreign-agent", true)]
+    [DataRow("unknown-running", false)]
+    public async Task QueueRecoversOnlyForConfirmedFailureWithUsableProtection(string scenario, bool recovers)
+    {
+        using var current = new TempCubeMxFixture();
+        using var protection = new TempCubeMxFixture();
+        foreach (var install in new[] { current, protection }) { AddRuntimeFiles(install); EnablePatch(install); }
+        var preference = new InstallationPreference(Path.Combine(protection.RootPath, "queue-test.txt"));
+        preference.SaveQueue(VersionQueue.Change(current.RootPath, protection.RootPath, []));
+        if (scenario is "missing-current" or "missing-protection") File.Delete(current.IniPath);
+        if (scenario == "missing-protection") File.Delete(protection.IniPath);
+        if (scenario == "outdated-patch") File.WriteAllText(PatcherPaths.AgentPath(current.RootPath), "older payload");
+        if (scenario == "rollback-patch") File.WriteAllText(current.IniPath, "-Dfile.encoding=UTF8\r\n");
+        if (scenario == "foreign-agent") File.AppendAllLines(current.IniPath, ["-javaagent:other.jar"]);
+        var processes = StoppedProcessSource();
+        if (scenario == "unknown-running") processes.Handler = () => new ProcessQueryResult(false, []);
+        var launchCount = 0;
+        var vm = CreateViewModel(processes, _ => launchCount++, preference: preference);
+        await vm.InitializeAsync();
+        var result = preference.ReadQueue()!;
+        Assert.AreEqual(recovers ? protection.RootPath : current.RootPath, result.Current);
+        Assert.AreEqual(recovers ? null : protection.RootPath, result.Protected);
+        if (recovers)
+        {
+            StringAssert.Contains(vm.StatusMessage, "未启动 CubeMX");
+            CollectionAssert.Contains(result.Pool, current.RootPath);
+            await vm.RefreshCommand.ExecuteAsync();
+            Assert.AreEqual(protection.RootPath, preference.ReadQueue()!.Current);
+        }
+        Assert.AreEqual(0, launchCount);
+    }
+
+    [TestMethod]
+    public async Task HealthyCurrentAndProtectionCanSwitchBackAndForthWithoutLaunching()
+    {
+        using var old = new TempCubeMxFixture();
+        using var newer = new TempCubeMxFixture();
+        using var pooled = new TempCubeMxFixture();
+        foreach (var install in new[] { old, newer }) { AddRuntimeFiles(install); EnablePatch(install); }
+        var preference = new InstallationPreference(Path.Combine(old.RootPath, "queue-test.txt"));
+        preference.SaveQueue(VersionQueue.Change(old.RootPath, newer.RootPath, [pooled.RootPath]));
+        var launches = 0;
+        var vm = CreateViewModel(StoppedProcessSource(), _ => launches++, preference: preference);
+        await vm.InitializeAsync();
+
+        await vm.UseProtectedVersionAsync(newer.RootPath);
+        Assert.AreEqual(newer.RootPath, vm.PathDisplay);
+        Assert.AreEqual(old.RootPath, preference.ReadQueue()!.Protected);
+        await vm.UseProtectedVersionAsync(newer.RootPath); // The stale button must not switch to a different directory.
+        Assert.AreEqual(newer.RootPath, preference.ReadQueue()!.Current);
+        await vm.UseProtectedVersionAsync(old.RootPath);
+        Assert.AreEqual(old.RootPath, vm.PathDisplay);
+        var check = await vm.CheckVersionsAsync();
+        Assert.AreEqual(newer.RootPath, check.ProtectedPath);
+        CollectionAssert.AreEqual(new[] { pooled.RootPath }, check.PoolPaths);
+        Assert.AreEqual(0, launches);
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task ManualSwapDoesNotChangeTheQueueWhenCurrentRunsOrProtectionChanged(bool running)
+    {
+        using var current = new TempCubeMxFixture();
+        using var backup = new TempCubeMxFixture();
+        foreach (var install in new[] { current, backup }) { AddRuntimeFiles(install); EnablePatch(install); }
+        var preference = new InstallationPreference(Path.Combine(current.RootPath, "queue-test.txt"));
+        preference.SaveQueue(VersionQueue.Change(current.RootPath, backup.RootPath, []));
+        var processes = StoppedProcessSource();
+        var vm = CreateViewModel(processes, preference: preference);
+        await vm.InitializeAsync();
+        if (running)
+            processes.Handler = () => new ProcessQueryResult(true, [new ProcessSnapshot("STM32CubeMX", current.Installation().ExecutablePath)]);
+        else File.WriteAllText(PatcherPaths.AgentPath(backup.RootPath), "changed payload");
+        await vm.UseProtectedVersionAsync(backup.RootPath);
+        Assert.AreEqual(current.RootPath, preference.ReadQueue()!.Current);
+        Assert.AreEqual(backup.RootPath, preference.ReadQueue()!.Protected);
+        StringAssert.Contains(vm.StatusMessage, "未切换目录");
+    }
+
+    [TestMethod]
+    public async Task RepairedVersionCanReturnFromPoolToProtectionWithoutChangingCurrent()
+    {
+        using var current = new TempCubeMxFixture();
+        using var backup = new TempCubeMxFixture();
+        using var alternate = new TempCubeMxFixture();
+        foreach (var install in new[] { current, backup, alternate }) { AddRuntimeFiles(install); EnablePatch(install); }
+        var preference = new InstallationPreference(Path.Combine(backup.RootPath, "queue-test.txt"));
+        preference.SaveQueue(VersionQueue.Change(current.RootPath, backup.RootPath, [alternate.RootPath]));
+        var ini = File.ReadAllBytes(current.IniPath);
+        File.Delete(current.IniPath);
+        var vm = CreateViewModel(StoppedProcessSource(), preference: preference);
+        await vm.InitializeAsync();
+        Assert.AreEqual(backup.RootPath, preference.ReadQueue()!.Current);
+        var rows = await vm.ScanVersionsAsync(null);
+        Assert.IsTrue(rows.Any(row => row.PathText == current.RootPath && !row.CanSelect));
+        await vm.SetProtectedVersionAsync(current.RootPath, "6.18.0-RC3");
+        Assert.IsNull(preference.ReadQueue()!.Protected);
+
+        File.WriteAllBytes(current.IniPath, ini);
+        await vm.SetProtectedVersionAsync(current.RootPath, "6.18.0-RC3");
+        Assert.AreEqual(current.RootPath, preference.ReadQueue()!.Protected);
+        await vm.SetProtectedVersionAsync(alternate.RootPath, "6.18.0-RC3");
+        var result = preference.ReadQueue()!;
+        Assert.AreEqual(backup.RootPath, result.Current);
+        Assert.AreEqual(alternate.RootPath, result.Protected);
+        CollectionAssert.AreEqual(new[] { current.RootPath }, result.Pool);
+    }
+
+    [TestMethod]
+    public async Task LaunchBadExecutableFallsBackWithoutStartingProtection()
+    {
+        using var current = new TempCubeMxFixture();
+        using var backup = new TempCubeMxFixture();
+        foreach (var install in new[] { current, backup }) { AddRuntimeFiles(install); EnablePatch(install); }
+        var preference = new InstallationPreference(Path.Combine(backup.RootPath, "queue-test.txt"));
+        preference.SaveQueue(VersionQueue.Change(current.RootPath, backup.RootPath, []));
+        var attempts = new List<string>();
+        var vm = CreateViewModel(StoppedProcessSource(), info =>
+        {
+            attempts.Add(info.FileName);
+            throw new System.ComponentModel.Win32Exception(193);
+        }, preference: preference);
+        await vm.InitializeAsync();
+        await vm.LaunchAsync();
+        CollectionAssert.AreEqual(new[] { current.Installation().ExecutablePath }, attempts);
+        Assert.AreEqual(backup.RootPath, preference.ReadQueue()!.Current);
     }
 
     private static void AddRuntimeFiles(TempCubeMxFixture install)

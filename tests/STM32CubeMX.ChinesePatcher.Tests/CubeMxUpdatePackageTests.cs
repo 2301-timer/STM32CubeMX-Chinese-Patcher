@@ -36,6 +36,8 @@ public sealed class CubeMxUpdatePackageTests
 
     [TestMethod]
     [DataRow("6.19.0-RC3", "6.19.0-RC3", false)]
+    [DataRow("6.19.0-RC10", "6.19.0-RC3", false)]
+    [DataRow("6.18.0-RC3", "6.18.0", true)]
     [DataRow("6.19.0", "6.19.0-RC3", false)]
     [DataRow("6.20.0", "6.19.0-RC3", false)]
     [DataRow("未知", "6.19.0-RC3", false)]

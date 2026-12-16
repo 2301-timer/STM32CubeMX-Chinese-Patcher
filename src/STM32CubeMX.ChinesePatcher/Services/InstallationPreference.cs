@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.Json;
 using STM32CubeMX.ChinesePatcher.Core.Services;
 
 namespace STM32CubeMX.ChinesePatcher.Services;
@@ -13,6 +14,23 @@ public sealed class InstallationPreference(string? filePath = null)
     public string? Read() => ReadPath(_filePath);
 
     internal string? ReadPrevious() => ReadPath(_filePath + ".previous");
+
+    // Deliberately do not fall back to the legacy files if the queue itself cannot be read.
+    internal VersionQueue? ReadQueue()
+    {
+        string contents;
+        try { contents = File.ReadAllText(_filePath + ".queue.json"); }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return null; }
+        var queue = JsonSerializer.Deserialize<VersionQueue>(contents);
+        if (queue is null || !IsAbsolute(queue.Current) || queue.Pool is null || queue.Pool.Any(path => !IsAbsolute(path))
+            || (queue.Protected is not null && (!IsAbsolute(queue.Protected) || VersionQueue.Same(queue.Current, queue.Protected))))
+            throw new InvalidDataException("版本队列无效，未更改记录。");
+        return queue;
+    }
+
+    internal void SaveQueue(VersionQueue queue) => WritePath(_filePath + ".queue.json", JsonSerializer.Serialize(queue));
+
+    private static bool IsAbsolute(string? path) => !string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path);
 
     internal FileStream AcquireOperation()
     {

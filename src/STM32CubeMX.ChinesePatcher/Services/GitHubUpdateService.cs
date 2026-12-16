@@ -92,9 +92,11 @@ public sealed class GitHubUpdateService : IUpdateService, IDisposable
             UseShellExecute = true,
             WorkingDirectory = Path.GetDirectoryName(packagePath) ?? Environment.CurrentDirectory
         };
+        startInfo.ArgumentList.Add(LauncherInstance.UpdateHandoff);
         try
         {
-            if (Process.Start(startInfo) is null)
+            using var process = Process.Start(startInfo);
+            if (process is null)
             {
                 throw new UpdateException("系统未能启动更新程序。");
             }

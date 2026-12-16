@@ -23,6 +23,7 @@ internal static class CubeMxInventory
         var registered = new WindowsRegistrySource().ReadInstallations()
             .Select(i => Path.TrimEndingDirectorySeparator(i.RootPath)).ToHashSet(Paths);
         var candidates = new HashSet<string>(registered, Paths);
+        candidates.UnionWith(check.PoolPaths);
         var parents = new HashSet<string>(Paths);
         foreach (var path in new[] { check.Selected?.Installation.RootPath, check.Automatic?.Installation.RootPath,
                      check.Previous?.Installation.RootPath, saved, previous })
@@ -52,9 +53,16 @@ internal static class CubeMxInventory
             }
         }
 
-        return found.DistinctBy(item => item.RootPath, Paths).OrderByDescending(Release)
+        var rows = found.DistinctBy(item => item.RootPath, Paths).OrderByDescending(Release)
             .Select(item => Classify(item, check, saved, previous, processes.GetState(item), registered.Contains(item.RootPath)))
-            .ToArray();
+            .ToList();
+        foreach (var path in check.PoolPaths)
+        {
+            if (rows.Any(row => VersionQueue.Same(row.PathText, path))) continue;
+            var unresolved = new CubeMxInstallation(path, "未知", "未知", DetectionSource.Manual);
+            rows.Add(new InventoryItem(unresolved, "目录不可用或不完整 · 保留记录", null));
+        }
+        return rows;
     }
 
     private static Version? Release(CubeMxInstallation? item) =>
@@ -78,10 +86,11 @@ internal static class CubeMxInventory
         var root = item.RootPath;
         InventoryItem Keep(string reason) => new(item, reason, null);
         bool Same(string? path) => PatchUpgradeRecovery.IsSameInstallationPath(root, path);
-        if (Same(check.Selected?.Installation.RootPath) || Same(saved)) return Keep("当前选择 · 保留");
-        if (Same(check.Previous?.Installation.RootPath) || Same(previous)) return Keep("上次选择 · 保留");
+        if (Same(check.Selected?.Installation.RootPath) || Same(saved)) return Keep("当前版本 · 保留");
+        if (Same(check.Previous?.Installation.RootPath) || Same(previous)) return Keep("保护版本 · 保留");
         if (Same(check.Automatic?.Installation.RootPath)) return Keep("自动检测目录 · 保留");
         if (running != RunningState.Stopped) return Keep(running == RunningState.Running ? "运行中" : "进程状态未知");
+        if (check.ProtectedPath is not null && !check.ProtectionUsable) return Keep("保护版本未通过复检 · 暂保留");
         if (Release(check.Selected?.Installation) is not { } current || Release(check.Previous?.Installation) is not { } prior ||
             Release(item) is not { } version || version >= current || version >= prior) return Keep("保留，未确认早于两套版本");
 

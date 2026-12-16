@@ -1,5 +1,5 @@
 ﻿using System.Configuration;
-using System.Data;
+using System.Diagnostics;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Threading;
@@ -14,16 +14,20 @@ namespace STM32CubeMX.ChinesePatcher;
 public partial class App : Application
 {
     private AppServices? _services;
+    private LauncherInstance? _instance;
     private readonly CancellationTokenSource _shutdownCancellation = new();
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        _services = new AppServices();
-
-        if (e.Args.Length == 2
-            && string.Equals(e.Args[0], "--elevated-worker", StringComparison.Ordinal))
+        if (e.Args.FirstOrDefault() == "--elevated-worker")
         {
+            if (e.Args.Length != 2)
+            {
+                Shutdown(2);
+                return;
+            }
+            _services = new AppServices();
             var exitCode = await OperationCoordinator.RunWorkerAsync(
                 e.Args[1],
                 _services.PatchService);
@@ -32,6 +36,23 @@ public partial class App : Application
         }
 
         DispatcherUnhandledException += HandleDispatcherException;
+        _instance = LauncherInstance.ForCurrentUser();
+        if (e.Args is [LauncherInstance.UpdateHandoff])
+        {
+            var wait = Stopwatch.StartNew();
+            while (!_instance.TryAcquire() && wait.Elapsed < TimeSpan.FromSeconds(8))
+            {
+                await Task.Delay(100);
+            }
+        }
+        if (!_instance.TryAcquire())
+        {
+            Shutdown();
+            return;
+        }
+
+        var token = _shutdownCancellation.Token;
+        _services = new AppServices();
         var viewModel = new MainViewModel(
             _services.InstallationDetector,
             _services.ProcessStateService,
@@ -44,10 +65,12 @@ public partial class App : Application
             ?? new Version(1, 0, 0);
         var window = new MainWindow(viewModel, _services.UpdateService, currentVersion);
         MainWindow = window;
+        ShutdownMode = ShutdownMode.OnMainWindowClose;
+        AppLog.Write("INFO", $"启动器界面已启动：{viewModel.AppVersion}（PID {Environment.ProcessId}）。");
         window.Show();
-        _ = CheckForUpdatesAsync(window, currentVersion, _shutdownCancellation.Token);
         await viewModel.InitializeAsync();
-        if (window.IsVisible) _ = viewModel.ReleaseNotice.CheckAsync(_shutdownCancellation.Token);
+        if (!token.IsCancellationRequested && window.IsVisible)
+            _ = viewModel.ReleaseNotice.CheckAsync(token);
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -55,37 +78,8 @@ public partial class App : Application
         _shutdownCancellation.Cancel();
         _shutdownCancellation.Dispose();
         _services?.Dispose();
+        _instance?.Dispose();
         base.OnExit(e);
-    }
-
-    private async Task CheckForUpdatesAsync(
-        MainWindow owner,
-        Version currentVersion,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var release = await _services!.UpdateService.CheckForUpdateAsync(
-                currentVersion,
-                cancellationToken);
-            if (release is null
-                || cancellationToken.IsCancellationRequested
-                || !owner.IsVisible
-                || owner.IsAboutWindowOpen)
-            {
-                return;
-            }
-
-            AppLog.Write("INFO", $"发现可用更新 v{release.DisplayVersion}。");
-            owner.ShowUpdateWindow(owner, release);
-        }
-        catch (OperationCanceledException)
-        {
-        }
-        catch (Exception exception)
-        {
-            AppLog.Write("WARN", $"自动检查更新失败：{exception.Message}");
-        }
     }
 
     private static void HandleDispatcherException(

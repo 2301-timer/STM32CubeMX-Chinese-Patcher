@@ -27,6 +27,13 @@ internal sealed record CubeMxPairing(CubeMxInstallation Installation, PatchInspe
 
 internal sealed record CubeMxUpdateCheck(CubeMxPairing? Selected, CubeMxPairing? Automatic, CubeMxPairing? Previous = null)
 {
+    internal string? CurrentPath { get; init; }
+    internal string? ProtectedPath { get; init; }
+    internal string? CurrentFailure { get; init; }
+    internal RunningState CurrentRunning { get; init; }
+    internal bool ProtectionUsable { get; init; }
+    internal string[] PoolPaths { get; init; } = [];
+
     internal static CubeMxUpdateCheck Inspect(InstallationDetector detector, PatchStateInspector inspector,
         string? selectedPath, string? previousPath = null)
     {
@@ -58,9 +65,8 @@ internal sealed record CubeMxUpdateCheck(CubeMxPairing? Selected, CubeMxPairing?
         }
 
         var installation = Selected.Installation;
-        var current = installation.Version.Trim().TrimStart('>').Trim();
-        if (!Version.TryParse(current.Split('-')[0], out var installed) ||
-            !Version.TryParse(targetBuild.Split('-')[0], out var target))
+        if (!CubeMxBuild.TryParse(installation.Version, out var installed) ||
+            !CubeMxBuild.TryParse(targetBuild, out var target))
         {
             return ("版本无法确认，暂不建议更新。", false);
         }
@@ -71,9 +77,10 @@ internal sealed record CubeMxUpdateCheck(CubeMxPairing? Selected, CubeMxPairing?
         }
 
         var supported = CubeMxCompatibility.Evaluate(installation).Level == CompatibilityLevel.Verified;
-        if (installed >= target)
+        var order = installed.CompareTo(target);
+        if (order >= 0)
         {
-            var reason = installed > target ? "所选本体比更新包新。" : "所选本体已是同一发行版本，无需更新。";
+            var reason = order > 0 ? "所选本体比更新包新。" : "所选本体已是同一构建，无需更新。";
             return (reason + (supported ? "" : "请先确认汉化工具支持此完整构建号和 JRE。"), false);
         }
 

@@ -54,8 +54,6 @@ public partial class MainWindow : Window
         _runningStateTimer.Start();
     }
 
-    public bool IsAboutWindowOpen => _aboutWindow is { IsVisible: true };
-
     public bool IsUpdateWindowOpen => _updateWindow is { IsVisible: true };
 
     private async void MainWindow_Activated(object? sender, EventArgs e)
@@ -92,7 +90,7 @@ public partial class MainWindow : Window
 
     private async void BrowseButton_Click(object sender, RoutedEventArgs e)
     {
-        if (!_viewModel.CanBrowse)
+        if (_choosingDirectory || !_viewModel.CanBrowse)
         {
             return;
         }
@@ -115,12 +113,16 @@ public partial class MainWindow : Window
 
     private async void CubeMxUpdateButton_Click(object sender, RoutedEventArgs e)
     {
-        if (!_viewModel.CanBrowse) return;
+        if (_choosingDirectory || !_viewModel.CanBrowse) return;
         var window = new CubeMxPackageWindow(_viewModel) { Owner = this };
-        if (ChooseDirectory(window.ShowDialog) && window.RequestedPath is { } path)
+        if (!ChooseDirectory(window.ShowDialog) || window.RequestedPath is not { } path) return;
+        if (window.UseProtection) await _viewModel.UseProtectedVersionAsync(path);
+        else if (window.ExpectedVersion is { } version)
         {
-            await _viewModel.SwitchVersionAsync(path, window.ExpectedVersion);
+            if (window.SetProtection) await _viewModel.SetProtectedVersionAsync(path, version);
+            else await _viewModel.PromoteVersionAsync(path, version);
         }
+        else await _viewModel.OpenMaintenanceAsync(path);
     }
 
     private bool ChooseDirectory(Func<bool?> showDialog)

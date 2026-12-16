@@ -12,6 +12,7 @@ public partial class UpdateWindow : Window
     private readonly IUpdateService _updateService;
     private readonly UpdateViewModel _viewModel;
     private bool _allowClose;
+    private bool _startingUpdate;
 
     public UpdateWindow(IUpdateService updateService, UpdateViewModel viewModel)
     {
@@ -25,8 +26,16 @@ public partial class UpdateWindow : Window
 
     private async void UpdateButton_Click(object sender, RoutedEventArgs e)
     {
+        if (_startingUpdate) return;
+        _startingUpdate = true;
+        try { await DownloadAndLaunchAsync(); }
+        finally { _startingUpdate = false; }
+    }
+
+    private async Task DownloadAndLaunchAsync()
+    {
         var packagePath = await _viewModel.DownloadAsync();
-        if (packagePath is null)
+        if (packagePath is null || !IsVisible)
         {
             return;
         }

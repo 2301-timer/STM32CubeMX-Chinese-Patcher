@@ -4,6 +4,7 @@ using System.IO;
 using System.Net.Http;
 using System.Windows;
 using Microsoft.Win32;
+using STM32CubeMX.ChinesePatcher.Core.Models;
 using STM32CubeMX.ChinesePatcher.Services;
 using STM32CubeMX.ChinesePatcher.ViewModels;
 
@@ -11,20 +12,23 @@ namespace STM32CubeMX.ChinesePatcher;
 
 public partial class CubeMxPackageWindow : Window
 {
-    private readonly CubeMxUpdatePackageService _service = CubeMxUpdatePackageService.CreateDefault();
+    private readonly CubeMxUpdatePackageService _service;
     private CancellationTokenSource? _operation;
     private readonly CancellationTokenSource _closed = new();
-    private bool _recommended;
+    private bool _reviewing;
     private string? _verifiedPath;
     private CubeMxUpdateCheck? _check;
     private readonly MainViewModel _viewModel;
     private string? _extraParent;
     internal string? RequestedPath { get; private set; }
     internal string? ExpectedVersion { get; private set; }
+    internal bool UseProtection { get; private set; }
+    internal bool SetProtection { get; private set; }
 
-    internal CubeMxPackageWindow(MainViewModel viewModel)
+    internal CubeMxPackageWindow(MainViewModel viewModel, CubeMxUpdatePackageService? service = null)
     {
         _viewModel = viewModel;
+        _service = service ?? CubeMxUpdatePackageService.CreateDefault();
         InitializeComponent();
         DataContext = viewModel.ReleaseNotice;
         ContentRendered += (_, _) => viewModel.ReleaseNotice.SetViewing(IsVisible);
@@ -44,20 +48,17 @@ public partial class CubeMxPackageWindow : Window
             var check = await viewModel.CheckVersionsAsync();
             token.ThrowIfCancellationRequested();
             _check = check;
-            SelectedStatus.Text = check.Selected?.Summary ?? "未检测到有效安装";
-            SelectedInstallation.Text = check.Selected?.Installation.RootPath ?? viewModel.PathDisplay;
-            if (check.Previous is { } previous)
-            {
-                PreviousStatus.Text = previous.Summary;
-                PreviousPath.Text = previous.Installation.RootPath;
-                PreviousInstallation.Visibility = Visibility.Visible;
-            }
-            if (check.Automatic is { } other)
-            {
-                AutomaticStatus.Text = other.Summary;
-                AutomaticPath.Text = other.Installation.RootPath;
-                OtherInstallation.Visibility = Visibility.Visible;
-            }
+            SelectedStatus.Text = check.CurrentFailure ?? check.Selected?.Summary ?? "未检测到有效安装";
+            SelectedInstallation.Text = check.CurrentPath ?? "—";
+            PreviousStatus.Text = check.ProtectedPath is null ? "暂无保护版本。"
+                : check.ProtectionUsable ? check.Previous?.Summary ?? "尚未确认"
+                : $"未通过复检 · {check.Previous?.Summary ?? "目录不可用"}";
+            PreviousPath.Text = check.ProtectedPath ?? "—";
+            ReturnButton.Visibility = check.ProtectedPath is not null ? Visibility.Visible : Visibility.Collapsed;
+            ReturnButton.IsEnabled = check.ProtectionUsable && (check.CurrentRunning == RunningState.Stopped ||
+                check.CurrentFailure is not null && check.CurrentRunning != RunningState.Running);
+            ReturnButton.Content = check.ProtectedPath is not null && check.CurrentFailure is not null
+                ? "使用保护版本" : "切换为当前版本";
 
             UpdateAdvice();
             return await _service.FindVerifiedAsync(token);
@@ -75,61 +76,97 @@ public partial class CubeMxPackageWindow : Window
     private void UpdateAdvice()
     {
         if (_check is null) return;
-        var (message, recommend) = _check.Assess(CubeMxUpdatePackage.Windows619.TargetBuild);
-        _recommended = recommend && _viewModel.ReleaseNotice.CanRecommendPackage;
-        Advice.Text = recommend && !_recommended ? "当前仅提供固定版本 ZIP 的手动下载。" : message;
+        var target = CubeMxUpdatePackage.Windows619.TargetBuild;
+        var known = new[] { _check.Automatic, _check.Previous }.Any(pair =>
+            string.Equals(pair?.Installation.Version, target, StringComparison.OrdinalIgnoreCase));
+        var offerDownload = !known && _viewModel.ReleaseNotice.CanRecommendPackage && _verifiedPath is null;
+        DownloadButton.Visibility = offerDownload ? Visibility.Visible : Visibility.Collapsed;
+        DownloadButton.IsEnabled = offerDownload && _operation is null;
+        LocateZipButton.Visibility = _verifiedPath is null ? Visibility.Collapsed : Visibility.Visible;
+        LocateZipButton.IsEnabled = _operation is null;
+        Advice.Text = known && _viewModel.ReleaseNotice.CanRecommendPackage
+            ? "已有该构建的安装，请先在版本池中核对。" : "ZIP 校验通过后仍需另行安装和验收。";
     }
 
-    private void SelectExisting_Click(object sender, RoutedEventArgs e)
+    private async void SelectExisting_Click(object sender, RoutedEventArgs e)
     {
+        if (_reviewing) return;
         var dialog = new OpenFolderDialog { Title = "选择已有的 STM32CubeMX 目录", Multiselect = false };
         if (dialog.ShowDialog(this) == true)
-        {
-            RequestedPath = dialog.FolderName;
-            DialogResult = true;
-        }
+            await ReviewAsync(dialog.FolderName);
     }
 
-    private void Switch_Click(object sender, RoutedEventArgs e) => RequestSwitch(_check?.Automatic);
-
-    private void Return_Click(object sender, RoutedEventArgs e) => RequestSwitch(_check?.Previous);
-
-    private void RequestSwitch(CubeMxPairing? pairing)
+    private void Return_Click(object sender, RoutedEventArgs e)
     {
-        if (pairing is null)
-        {
-            return;
-        }
-
-        RequestedPath = pairing.Installation.RootPath;
-        ExpectedVersion = pairing.Installation.Version;
+        if (!ReturnButton.IsEnabled || _check?.ProtectedPath is not { } path) return;
+        RequestedPath = path;
+        UseProtection = true;
         DialogResult = true;
     }
 
+    private async void ReviewPool_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is InventoryItem item)
+            await ReviewAsync(item.PathText);
+    }
+
+    private async void ProtectPool_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is InventoryItem item)
+            await ReviewAsync(item.PathText, asProtection: true);
+    }
+
+    private async Task ReviewAsync(string path, bool asProtection = false)
+    {
+        if (_reviewing || _check is null) return;
+        _reviewing = true;
+        try
+        {
+            if (VersionQueue.Same(path, _check.CurrentPath) || VersionQueue.Same(path, _check.ProtectedPath))
+            {
+                InventoryStatus.Text = "此目录已在当前或保护位置。";
+                return;
+            }
+            var probe = await _viewModel.ProbeVersionAsync(path);
+            if (!IsVisible) return;
+            if (probe.CanUse && probe.Installation is { } ready)
+            {
+                var title = asProtection ? "设为保护版本" : "验收并启用";
+                var action = asProtection ? "将它设为保护版本，当前版本不变。" : "将它设为当前版本。";
+                if (MessageBox.Show(this, $"{ready.Version}\n{ready.RootPath}\n\n已通过文件、JRE 和汉化检查。请确认你已实际启动此安装并正常退出，再{action}",
+                    title, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+                RequestedPath = ready.RootPath;
+                ExpectedVersion = ready.Version;
+                SetProtection = asProtection;
+                DialogResult = true;
+            }
+            else if (probe.Installation is { } candidate && probe.Failure is null && probe.Running == RunningState.Stopped &&
+                Core.Services.CubeMxCompatibility.SupportsCubeMxVersion(candidate.Version) &&
+                probe.Patch?.State is LocalizationState.NotInstalled or LocalizationState.NeedsUpdate)
+            {
+                if (MessageBox.Show(this, "候选目录尚未启用匹配的汉化。要在主窗口打开此目录以手动维护吗？当前版本和保护版本不变。",
+                    "准备候选版本", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+                RequestedPath = candidate.RootPath;
+                DialogResult = true;
+            }
+            else InventoryStatus.Text = probe.Failure ?? "候选未通过复检。请核对构建、汉化和运行状态；版本队列不变。";
+        }
+        finally { _reviewing = false; }
+    }
+
+    private async void LocateZip_Click(object sender, RoutedEventArgs e) => await RunAsync(async (_, token) =>
+    {
+        var path = await _service.FindVerifiedAsync(token);
+        token.ThrowIfCancellationRequested();
+        if (path is not null)
+            Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+                "explorer.exe"), $"/select,\"{path}\"") { UseShellExecute = false })?.Dispose();
+        return path;
+    }, "正在重新核对 ZIP…");
+
     private async void Download_Click(object sender, RoutedEventArgs e)
     {
-        if (_verifiedPath is not null)
-        {
-            await RunAsync(async (_, token) =>
-            {
-                var path = await _service.FindVerifiedAsync(token);
-                token.ThrowIfCancellationRequested();
-                if (path is not null)
-                {
-                    Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),
-                        "explorer.exe"), $"/select,\"{path}\"") { UseShellExecute = false })?.Dispose();
-                }
-                return path;
-            }, "正在重新核对 ZIP…");
-            return;
-        }
-
-        if (!_recommended && MessageBox.Show(this, Advice.Text + "\n确定下载并保留约 649 MiB 的 ZIP 吗？不会自动安装。",
-            "下载更新包", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
-        {
-            return;
-        }
-
+        if (!DownloadButton.IsEnabled) return;
         await RunAsync(async (progress, token) => await _service.DownloadAsync(progress, token), "正在检查缓存并连接 ST…");
     }
 
@@ -181,7 +218,7 @@ public partial class CubeMxPackageWindow : Window
             var rows = await _viewModel.ScanVersionsAsync(_extraParent);
             if (!IsVisible) return;
             Versions.ItemsSource = rows;
-            InventoryStatus.Text = $"已识别 {rows.Count} 套，{rows.Count(r => r.CanSelect)} 套早于当前和上次选择。";
+            InventoryStatus.Text = $"池中 {rows.Count} 套，{rows.Count(r => r.CanSelect)} 套可定位清理。";
             if (requested is null) return;
             if (requested.Any(old => !rows.Any(row => row.CanSelect && row.Installation == old.Installation &&
                                                       row.CleanupTarget == old.CleanupTarget)))
@@ -196,7 +233,7 @@ public partial class CubeMxPackageWindow : Window
             }
             InventoryStatus.Text = "已在资源管理器中定位。尚未卸载或删除文件。";
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception or ArgumentException)
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or Win32Exception or ArgumentException or System.Text.Json.JsonException)
         {
             InventoryStatus.Text = $"检测或定位失败：{ex.Message}";
         }
@@ -235,6 +272,7 @@ public partial class CubeMxPackageWindow : Window
         using var operation = new CancellationTokenSource();
         _operation = operation;
         DownloadButton.IsEnabled = VerifyButton.IsEnabled = TestButton.IsEnabled = false;
+        LocateZipButton.IsEnabled = false;
         CancelButton.IsEnabled = true;
         ResultPath.Visibility = Visibility.Collapsed;
         TransferProgress.Value = 0;
@@ -276,7 +314,7 @@ public partial class CubeMxPackageWindow : Window
                 ? (test ? "已取消测试，临时文件已清除。" : "操作已取消。未完成的下载可续传。")
                 : "连接或读取超时。可重试续传或选择本地 ZIP。";
         }
-        catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException or Win32Exception)
+        catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException or Win32Exception or System.Text.Json.JsonException)
         {
             Status.Text = $"操作失败：{exception.Message}";
         }
@@ -286,8 +324,7 @@ public partial class CubeMxPackageWindow : Window
             TransferProgress.IsIndeterminate = false;
             ResultPath.Text = _verifiedPath ?? "";
             ResultPath.Visibility = _verifiedPath is null ? Visibility.Collapsed : Visibility.Visible;
-            DownloadButton.Content = _verifiedPath is null ? "下载并保留 ZIP" : "定位已下载 ZIP";
-            DownloadButton.IsEnabled = true;
+            UpdateAdvice();
             VerifyButton.IsEnabled = TestButton.IsEnabled = true;
             CancelButton.IsEnabled = false;
         }
