@@ -31,6 +31,7 @@ public partial class MainWindow : Window
         Interval = TimeSpan.FromSeconds(2)
     };
     private bool _isClosed;
+    private bool _choosingDirectory;
     private AboutWindow? _aboutWindow;
     private UpdateWindow? _updateWindow;
 
@@ -57,12 +58,14 @@ public partial class MainWindow : Window
 
     public bool IsUpdateWindowOpen => _updateWindow is { IsVisible: true };
 
-    private async void MainWindow_Activated(object? sender, EventArgs e) =>
-        await _viewModel.RefreshRunningStateAsync();
+    private async void MainWindow_Activated(object? sender, EventArgs e)
+    {
+        if (!_choosingDirectory) await _viewModel.RefreshSelectedStatusAsync();
+    }
 
     private async void RunningStateTimer_Tick(object? sender, EventArgs e)
     {
-        if (!_viewModel.NeedsRunningStateRefresh)
+        if (_choosingDirectory || !_viewModel.NeedsRunningStateRefresh)
         {
             return;
         }
@@ -104,10 +107,28 @@ public partial class MainWindow : Window
             dialog.InitialDirectory = _viewModel.PathDisplay;
         }
 
-        if (dialog.ShowDialog(this) == true)
+        if (ChooseDirectory(() => dialog.ShowDialog(this)))
         {
             await _viewModel.SelectManualPathAsync(dialog.FolderName);
         }
+    }
+
+    private async void CubeMxUpdateButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_viewModel.CanBrowse) return;
+        var window = new CubeMxPackageWindow(_viewModel) { Owner = this };
+        if (ChooseDirectory(window.ShowDialog) && window.RequestedPath is { } path)
+        {
+            await _viewModel.SwitchVersionAsync(path, window.ExpectedVersion);
+        }
+    }
+
+    private bool ChooseDirectory(Func<bool?> showDialog)
+    {
+        // WPF activates the owner before ShowDialog returns the user's selection.
+        _choosingDirectory = true;
+        try { return showDialog() == true; }
+        finally { _choosingDirectory = false; }
     }
 
     private void AboutButton_Click(object sender, RoutedEventArgs e)

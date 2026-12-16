@@ -1,14 +1,23 @@
-# STM32CubeMX 中文汉化补丁（STM32CubeMX Chinese Patcher）
+# STM32CubeMX 更新助手与汉化补丁（Fork）
 
-[![GitHub Release](https://img.shields.io/github/v/release/Ariember/STM32CubeMX-Chinese-Patcher?display_name=tag&sort=semver)](https://github.com/Ariember/STM32CubeMX-Chinese-Patcher/releases/latest)
+[![Upstream Release](https://img.shields.io/github/v/release/Ariember/STM32CubeMX-Chinese-Patcher?label=upstream)](https://github.com/Ariember/STM32CubeMX-Chinese-Patcher/releases/latest)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4)
 ![.NET](https://img.shields.io/badge/.NET-10.0-512BD4)
 
-STM32CubeMX 中文汉化补丁（STM32CubeMX Chinese Patcher）是一款面向 Windows 的 STM32CubeMX 汉化工具，也可作为 CubeMX 中文补丁管理器使用。它将汉化 Java Agent 和翻译词典嵌入单个 EXE，可自动检测安装目录、CubeMX 版本、JRE 版本、运行状态和当前汉化状态，并提供一键汉化与一键回退。
+本分支基于 [Ariember 的 STM32CubeMX Chinese Patcher v1.1.0](https://github.com/Ariember/STM32CubeMX-Chinese-Patcher/tree/v1.1.0)。汉化引擎、内嵌 JAR、词典、6.19 适配和同目录升级后的一键恢复来自上游。本 Fork 主要解决三个问题：**什么时候值得更新 CubeMX、怎样避免重复下载、如何保留可切回的安装目录**。
 
 本项目用于给官方 STM32CubeMX 添加中文界面，不包含或重新分发 STM32CubeMX 本体，也不是 STMicroelectronics 官方提供的 STM32CubeMX 中文版。
 
-[下载最新版本](https://github.com/Ariember/STM32CubeMX-Chinese-Patcher/releases/latest) · [查看全部版本](https://github.com/Ariember/STM32CubeMX-Chinese-Patcher/releases) · [兼容性](#兼容性) · [使用方法](#使用方法)
+[Fork 发布页](https://github.com/2301-timer/STM32CubeMX-Chinese-Patcher/releases) · [从源码构建](#开发与验证) · [兼容性](#兼容性) · [上游原版](https://github.com/Ariember/STM32CubeMX-Chinese-Patcher/releases/latest)
+
+## CubeMX 更新助手
+
+1. **更新提醒**：每次启动时读取 ST 的 Windows 更新索引和上游最近正式标签下的已验证版本表。只有 ST 有更高发行号且上游明确支持时，才在「CubeMX 更新」旁显示 `!`。查看后按发行号记为已读。任一来源不可用或表格格式不明时不推送，可在窗口右上角重试。
+2. **匹配与下载**：本版仅内置 ST Windows `6.19.0`（完整构建 `6.19.0-RC3`）的下载地址、长度和 SHA-256。在线发现其他版本不会改写这些信息。更新建议还要核对本地补丁、JRE 和已知安装目录。选择「下载并保留 ZIP」可续传；「选择本地 ZIP」校验后记住路径，不复制文件。「下载诊断」中的测试会完整下载并清除临时文件。
+3. **切换与回退**：由用户通过官方流程安装新版，建议保留原目录。选择「已有版本」时检查完整构建、JRE、芯片数据库和汉化冲突；「返回上一目录」只切换启动器记录。旧版检测只定位待核对的目录或卸载程序，不执行卸载。不会更改 `.ioc` 关联、系统快捷方式或移动工程。
+4. **汉化与启动**：先在所选目录启用或更新汉化，再单独启动。启动前重新检查完整版本、汉化状态和运行进程。该入口只对已验证的构建开放，原有启动方式仍可使用。汉化、回退、启动和目录切换使用同一用户操作锁。
+
+这里的热更新辅助指在线提醒、下载校验、并排切换和升级后的补丁恢复，不在运行中替换 CubeMX，也不自动解压、覆盖安装或创建完整备份。上游版本表只用于判断支持范围，不会下载或执行远端汉化代码。
 
 ## 功能特点
 
@@ -39,9 +48,9 @@ ST 官网的 STM32CubeMX 6.19.0 在 Windows 更新包中显示为 `6.19.0-RC3`�
 
 ## 下载与校验
 
-仓库已迁移至 `Ariember`。旧版补丁若提示“更新服务器返回了不可信的下载地址”，请按下列步骤手动升级到 v1.0.6 或更高版本。之后可继续使用自动更新。
+「关于 → 检查启动器更新」只查询本 Fork，不会将启动器替换为上游原版。若本 Fork 尚未发布正式版，请从本分支构建。已有正式版时：
 
-1. 打开 [Releases](https://github.com/Ariember/STM32CubeMX-Chinese-Patcher/releases/latest)。
+1. 打开 [Fork Releases](https://github.com/2301-timer/STM32CubeMX-Chinese-Patcher/releases)。
 2. 下载 `STM32CubeMX-Chinese-Patcher-vX.Y.Z-win-x64.exe` 和同一 Release 中的 `SHA256SUMS.txt`。
 3. 建议在 PowerShell 中核对 SHA-256。将下面的 `vX.Y.Z` 替换为实际版本号：
 
@@ -59,7 +68,7 @@ $actual -eq $expected
 1. 运行下载的 `STM32CubeMX-Chinese-Patcher-vX.Y.Z-win-x64.exe`。
 2. 确认界面显示的安装目录、CubeMX 版本和 JRE 版本正确；自动检测失败时点击“浏览”。
 3. 关闭正在运行的 STM32CubeMX。
-4. 点击“一键汉化”或“一键回退”。安装目录需要管理员权限时，Windows 会显示 UAC 确认。
+4. 根据状态选择“一键汉化”“更新汉化”或“一键恢复”，完成后点击“启动汉化版”。安装目录需要管理员权限时，Windows 会显示 UAC 确认。
 
 回退仅移除本工具管理的 `-javaagent:` 启动项，不会用旧备份覆盖整个 `STM32CubeMX.l4j.ini`。汉化载荷和首次配置备份会保留，便于检查和再次启用。
 
@@ -68,6 +77,8 @@ $actual -eq $expected
 自动更新包下载到 `%LOCALAPPDATA%\STM32CubeMX-Chinese-Patcher\updates`。下载过程可取消，程序会根据同一 Release 中的 `SHA256SUMS.txt` 校验 SHA-256；校验失败的临时文件会自动删除。检查失败时仅记录日志，不影响主界面启动；也可通过标题栏“关于”菜单打开关于窗口后重试。
 
 ## 自动检测顺序
+
+启动时先验证上次选择的目录；目录失效时按以下顺序重新检测。刷新按钮核对当前目录，切换请使用“浏览”或“CubeMX 更新”。
 
 1. 用户环境变量 `STM32CubeMX_PATH`
 2. 当前用户和本机的 Windows 卸载注册表
@@ -104,6 +115,8 @@ Java Agent 在 Swing 的布局和绘制阶段显示中文，保留按钮、菜�
 内嵌的 `translations.tsv` 按 UTF-8 读取，列间使用制表符。前两列为英文和中文，后两列可选，分别指定区域或控件角色、匹配模式。支持 `exact`、`normalized`、`template` 和 `html`。作用域词条优先于全局词条。例如 `Package` 在 MCU 选择器中显示“封装”，在软件包管理器中显示“软件包”。
 
 ## 开发与验证
+
+本分支在 Windows 上验证了 6.18.0-RC3 与 6.19.0-RC3 的安装识别、旧受管载荷的隔离升级和回退、双源提醒与已有 ZIP 校验。使用两版真实 ST 类库检查了 100%、125%、150%、200% 缩放下的控件；6.18 缺少 `WhiteTextCheckBox`，仅在明确指定 `-Dcubemx.test.build=6.18.0-RC3` 且该类不存在时跳过这项。以上测试不代表已经完成所有芯片的工程生成和编译回归。
 
 打包需要 Windows 10/11、.NET 10 SDK、PowerShell 7.3+ 和 JDK 21。下面两条命令可独立编译并验证 Agent。编译从空目录开始，ST 签名存根仅供编译使用。
 

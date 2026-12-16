@@ -131,6 +131,10 @@ public sealed class GitHubUpdateService : IUpdateService, IDisposable
                 _options.ApiBaseUri,
                 $"repos/{_options.RepositoryOwner}/{_options.RepositoryName}/releases/latest");
             using var response = await _httpClient.GetAsync(endpoint, timeoutSource.Token);
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                throw new UpdateException("未找到启动器正式版，请确认仓库可访问或稍后重试。");
+            }
             response.EnsureSuccessStatusCode();
             await using var responseStream = await response.Content.ReadAsStreamAsync(timeoutSource.Token);
             var payload = await JsonSerializer.DeserializeAsync<GitHubRelease>(

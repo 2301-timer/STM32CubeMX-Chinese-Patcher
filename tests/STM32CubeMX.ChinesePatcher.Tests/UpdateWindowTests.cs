@@ -15,8 +15,12 @@ namespace STM32CubeMX.ChinesePatcher.Tests;
 public sealed class UpdateWindowTests
 {
     [TestMethod]
-    public void Constructors_LoadBindingsWithoutErrors()
+    public async Task Constructors_LoadBindingsWithoutErrors()
     {
+        using var fixture = new TempCubeMxFixture();
+        var notice = new CubeMxReleaseNotice(fixture.RootPath);
+        notice.SetInstalled("6.18.0-RC3");
+        await notice.CheckAsync(default, _ => Task.FromResult(new Version(6, 19, 0)), StReleaseIndexTests.Supported);
         Exception? threadException = null;
         var thread = new Thread(() =>
         {
@@ -42,16 +46,36 @@ public sealed class UpdateWindowTests
                 aboutWindow.Close();
 
                 var mainWindow = new MainWindow(
-                    CreateMainViewModel(),
+                    CreateMainViewModel(notice),
                     new FakeUpdateService(),
                     new Version(1, 2, 3));
                 mainWindow.Show();
                 mainWindow.UpdateLayout();
+                var launchButton = (Button)mainWindow.FindName("LaunchButton");
+                Assert.AreSame(((MainViewModel)mainWindow.DataContext).LaunchCommand, launchButton.Command);
+                Assert.IsFalse(launchButton.IsEnabled);
                 var aboutButton = (Button)mainWindow.FindName("AboutButton");
                 Assert.IsNotNull(aboutButton.ContextMenu);
                 Assert.HasCount(2, aboutButton.ContextMenu.Items);
                 Assert.AreEqual("关于本软件", ((MenuItem)aboutButton.ContextMenu.Items[0]).Header);
-                Assert.AreEqual("检查更新", ((MenuItem)aboutButton.ContextMenu.Items[1]).Header);
+                Assert.AreEqual("检查启动器更新", ((MenuItem)aboutButton.ContextMenu.Items[1]).Header);
+
+                var cubeMxUpdateButton = (Button)mainWindow.FindName("CubeMxUpdateButton");
+                var badge = (Border)mainWindow.FindName("CubeMxReleaseBadge");
+                Assert.IsTrue(badge.IsVisible);
+                var packageWindowOpened = false;
+                mainWindow.Dispatcher.InvokeAsync(() =>
+                {
+                    var packageWindow = mainWindow.OwnedWindows.OfType<CubeMxPackageWindow>().SingleOrDefault();
+                    packageWindowOpened = packageWindow is { IsVisible: true, Title: "CubeMX 更新" }
+                        && packageWindow.FindName("RetryButton") is Button { IsEnabled: true }
+                        && packageWindow.FindName("DownloadButton") is Button { Visibility: Visibility.Visible, Content: "下载并保留 ZIP" or "定位已下载 ZIP" }
+                        && packageWindow.FindName("TestButton") is Button { IsVisible: false, Content: "测试下载（不保留）" };
+                    packageWindow?.Close();
+                }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                cubeMxUpdateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.IsTrue(packageWindowOpened);
+                Assert.AreEqual(Visibility.Collapsed, badge.Visibility);
 
                 var visibleUpdateWindowCount = -1;
                 mainWindow.Dispatcher.BeginInvoke(() =>
@@ -83,7 +107,7 @@ public sealed class UpdateWindowTests
         Assert.IsNull(threadException, threadException?.ToString());
     }
 
-    private static MainViewModel CreateMainViewModel()
+    private static MainViewModel CreateMainViewModel(CubeMxReleaseNotice notice)
     {
         var payloadProvider = new FakePayloadProvider();
         var processStateService = new ProcessStateService(
@@ -102,7 +126,7 @@ public sealed class UpdateWindowTests
                 []),
             processStateService,
             stateInspector,
-            new OperationCoordinator(patchService));
+            new OperationCoordinator(patchService)) { ReleaseNotice = notice };
     }
 
     private static UpdateRelease CreateRelease()

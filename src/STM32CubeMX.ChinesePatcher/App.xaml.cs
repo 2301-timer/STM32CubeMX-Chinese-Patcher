@@ -38,7 +38,8 @@ public partial class App : Application
             _services.StateInspector,
             _services.OperationCoordinator,
             _services.SettingsStore,
-            _services.Clock);
+            _services.Clock,
+            installationPreference: new InstallationPreference());
         var currentVersion = Assembly.GetExecutingAssembly().GetName().Version
             ?? new Version(1, 0, 0);
         var window = new MainWindow(viewModel, _services.UpdateService, currentVersion);
@@ -46,6 +47,7 @@ public partial class App : Application
         window.Show();
         _ = CheckForUpdatesAsync(window, currentVersion, _shutdownCancellation.Token);
         await viewModel.InitializeAsync();
+        if (window.IsVisible) _ = viewModel.ReleaseNotice.CheckAsync(_shutdownCancellation.Token);
     }
 
     protected override void OnExit(ExitEventArgs e)

@@ -21,7 +21,7 @@ public sealed class AppServices : IDisposable
             StateInspector,
             Clock);
         OperationCoordinator = new OperationCoordinator(PatchService);
-        UpdateService = new GitHubUpdateService(new UpdateOptions());
+        UpdateService = new GitHubUpdateService(UpdateOptions.Fork);
     }
 
     public SystemClock Clock { get; }

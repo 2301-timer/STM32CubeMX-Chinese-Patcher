@@ -12,6 +12,17 @@ namespace STM32CubeMX.ChinesePatcher.Tests;
 public sealed class GitHubUpdateServiceTests
 {
     [TestMethod]
+    public async Task ForkWithoutReleases_DoesNotFallbackToUpstreamBinary()
+    {
+        var handler = new StubHttpMessageHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)));
+        using var client = new HttpClient(handler);
+        using var service = new GitHubUpdateService(client, UpdateOptions.Fork);
+        var error = await Assert.ThrowsAsync<UpdateException>(() => service.CheckForUpdateAsync(new Version(1, 1, 0)));
+        StringAssert.Contains(error.Message, "未找到启动器正式版");
+        Assert.AreEqual("/repos/2301-timer/STM32CubeMX-Chinese-Patcher/releases/latest", handler.Requests.Single().RequestUri!.AbsolutePath);
+    }
+
+    [TestMethod]
     public async Task CheckForUpdateAsync_ReturnsTrustedNewerReleaseWithChecksum()
     {
         var packageBytes = Encoding.UTF8.GetBytes("release package");
