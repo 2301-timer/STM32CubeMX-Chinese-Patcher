@@ -98,8 +98,9 @@ public partial class CubeMxPackageWindow : Window
 
     private void Return_Click(object sender, RoutedEventArgs e)
     {
-        if (!ReturnButton.IsEnabled || _check?.ProtectedPath is not { } path) return;
+        if (!ReturnButton.IsEnabled || _check?.ProtectedPath is not { } path || _check.Previous is not { } protection) return;
         RequestedPath = path;
+        ExpectedVersion = protection.Installation.Version;
         UseProtection = true;
         DialogResult = true;
     }

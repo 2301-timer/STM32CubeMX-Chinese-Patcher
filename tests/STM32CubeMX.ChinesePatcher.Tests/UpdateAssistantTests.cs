@@ -499,12 +499,14 @@ public sealed class UpdateAssistantTests
         var vm = CreateViewModel(StoppedProcessSource(), _ => launches++, preference: preference);
         await vm.InitializeAsync();
 
-        await vm.UseProtectedVersionAsync(newer.RootPath);
+        await vm.UseProtectedVersionAsync(newer.RootPath, "6.19.0-RC3");
+        Assert.AreEqual(old.RootPath, preference.ReadQueue()!.Current, "同目录但完整构建不匹配时不得互换");
+        await vm.UseProtectedVersionAsync(newer.RootPath, "6.18.0-RC3");
         Assert.AreEqual(newer.RootPath, vm.PathDisplay);
         Assert.AreEqual(old.RootPath, preference.ReadQueue()!.Protected);
-        await vm.UseProtectedVersionAsync(newer.RootPath); // The stale button must not switch to a different directory.
+        await vm.UseProtectedVersionAsync(newer.RootPath, "6.18.0-RC3"); // The stale button must not switch to a different directory.
         Assert.AreEqual(newer.RootPath, preference.ReadQueue()!.Current);
-        await vm.UseProtectedVersionAsync(old.RootPath);
+        await vm.UseProtectedVersionAsync(old.RootPath, "6.18.0-RC3");
         Assert.AreEqual(old.RootPath, vm.PathDisplay);
         var check = await vm.CheckVersionsAsync();
         Assert.AreEqual(newer.RootPath, check.ProtectedPath);
@@ -528,7 +530,7 @@ public sealed class UpdateAssistantTests
         if (running)
             processes.Handler = () => new ProcessQueryResult(true, [new ProcessSnapshot("STM32CubeMX", current.Installation().ExecutablePath)]);
         else File.WriteAllText(PatcherPaths.AgentPath(backup.RootPath), "changed payload");
-        await vm.UseProtectedVersionAsync(backup.RootPath);
+        await vm.UseProtectedVersionAsync(backup.RootPath, "6.18.0-RC3");
         Assert.AreEqual(current.RootPath, preference.ReadQueue()!.Current);
         Assert.AreEqual(backup.RootPath, preference.ReadQueue()!.Protected);
         StringAssert.Contains(vm.StatusMessage, "未切换目录");

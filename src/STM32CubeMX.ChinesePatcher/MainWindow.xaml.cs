@@ -116,7 +116,8 @@ public partial class MainWindow : Window
         if (_choosingDirectory || !_viewModel.CanBrowse) return;
         var window = new CubeMxPackageWindow(_viewModel) { Owner = this };
         if (!ChooseDirectory(window.ShowDialog) || window.RequestedPath is not { } path) return;
-        if (window.UseProtection) await _viewModel.UseProtectedVersionAsync(path);
+        if (window.UseProtection && window.ExpectedVersion is { } protectedBuild)
+            await _viewModel.UseProtectedVersionAsync(path, protectedBuild);
         else if (window.ExpectedVersion is { } version)
         {
             if (window.SetProtection) await _viewModel.SetProtectedVersionAsync(path, version);

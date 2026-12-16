@@ -406,7 +406,7 @@ public sealed class MainViewModel : ObservableObject
         catch (Exception ex) when (IsQueueError(ex)) { ShowSwitchError(ex.Message); }
     }, shared: true);
 
-    internal Task UseProtectedVersionAsync(string expectedPath) => RunExclusiveAsync(async () =>
+    internal Task UseProtectedVersionAsync(string expectedPath, string expectedVersion) => RunExclusiveAsync(async () =>
     {
         try
         {
@@ -424,17 +424,16 @@ public sealed class MainViewModel : ObservableObject
                 ShowSwitchError("当前版本正在运行或运行状态不明，请确认关闭后再切换。");
                 return;
             }
-            if (current.Failure is { } reason)
+            var protection = await ProbeVersionAsync(path);
+            if (!protection.CanUse || protection.Installation is not { } next ||
+                !string.Equals(next.Version, expectedVersion, StringComparison.OrdinalIgnoreCase))
             {
-                if (!await TryRecoverVersionAsync(queue, reason))
-                    ShowSwitchError("保护版本未通过复检，版本队列不变。");
+                ShowSwitchError("保护版本未通过复检或构建已变化，版本队列不变。");
                 return;
             }
-
-            var protection = await ProbeVersionAsync(path);
-            if (!protection.CanUse || protection.Installation is not { } next)
+            if (current.Failure is { } reason)
             {
-                ShowSwitchError("保护版本未通过复检，版本队列不变。");
+                await RecoverVersionAsync(queue, path, reason);
                 return;
             }
 
@@ -458,12 +457,17 @@ public sealed class MainViewModel : ObservableObject
     private async Task<bool> TryRecoverVersionAsync(VersionQueue queue, string reason)
     {
         if (queue.Protected is not { } path || !((await ProbeVersionAsync(path)).CanUse)) return false;
+        await RecoverVersionAsync(queue, path, reason);
+        return true;
+    }
+
+    private async Task RecoverVersionAsync(VersionQueue queue, string path, string reason)
+    {
         _installationPreference!.SaveQueue(queue.Recover());
         _maintenanceSelection = false;
         await RefreshStatusAsync(path);
         StatusMessage = $"已切回保护版本 {_installation?.Version}，未启动 CubeMX。原因：{reason}";
         AddLog("WARN", StatusMessage);
-        return true;
     }
 
     private static bool IsQueueError(Exception exception) =>
